@@ -24,6 +24,8 @@ export enum Kv3Type {
 	Byte = 23,
 	TypedArray2 = 24,
 	TypedArray3 = 25,
+	UnsignedIntZero = 26,
+	UnsignedIntOne = 27,
 }
 
 export enum Kv3Flag {
@@ -91,6 +93,8 @@ export class Kv3Value {
 			case Kv3Type.Double:
 			case Kv3Type.DoubleZero:
 			case Kv3Type.DoubleOne:
+			case Kv3Type.UnsignedIntZero:
+			case Kv3Type.UnsignedIntOne:
 				return true;
 		}
 		return false;
@@ -115,6 +119,8 @@ export class Kv3Value {
 			case Kv3Type.DoubleOne:
 			case Kv3Type.Float:
 			case Kv3Type.Double:
+			case Kv3Type.UnsignedIntZero:
+			case Kv3Type.UnsignedIntOne:
 				return this.isArray();
 		}
 		return false;
@@ -212,6 +218,8 @@ function formatTypedArray(type: Kv3Type, subType: Kv3Type, flagString: string, a
 			case Kv3Type.IntOne:
 			case Kv3Type.UnsignedInt32:
 			case Kv3Type.UnsignedInt64:
+			case Kv3Type.UnsignedIntZero:
+			case Kv3Type.UnsignedIntOne:
 				//typedArrayString += flagString + value + ', ';
 				typedArrayString += flagString + String(value as number);
 				if (i == m) {
@@ -256,6 +264,8 @@ function formatTypedArray(type: Kv3Type, subType: Kv3Type, flagString: string, a
 		case Kv3Type.IntOne:
 		case Kv3Type.UnsignedInt32:
 		case Kv3Type.UnsignedInt64:
+		case Kv3Type.UnsignedIntZero:
+		case Kv3Type.UnsignedIntOne:
 			return `[ ${typedArrayString}]`;
 		case Kv3Type.Element:
 			return `\n${linePrefix}[${typedArrayString}\n${linePrefix}]`;

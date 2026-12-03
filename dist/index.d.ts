@@ -1174,7 +1174,16 @@ declare class Channel {
              }
 
              declare interface ColorBackgroundParameters {
+                 /** Color. */
                  color?: vec4;
+                 /** Red component. Ignored if color is provided. Default to 0. */
+                 r?: number;
+                 /** Green component. Ignored if color is provided. Default to 0. */
+                 g?: number;
+                 /** Blue component. Ignored if color is provided. Default to 0. */
+                 b?: number;
+                 /** Alpha component. Ignored if color is provided. Default to 1. */
+                 a?: number;
              }
 
              export declare class ColorFade extends Source1ParticleOperator {
@@ -3514,7 +3523,9 @@ declare class Channel {
                           Float = 19,
                           Byte = 23,
                           TypedArray2 = 24,
-                          TypedArray3 = 25
+                          TypedArray3 = 25,
+                          UnsignedIntZero = 26,
+                          UnsignedIntOne = 27
                       }
 
                       export declare class Kv3Value {
@@ -3547,6 +3558,7 @@ declare class Channel {
                       export declare class KvElement {
                           addElement(name: string, value: KvAttributeValue): void;
                           toString(linePrefix?: string): string;
+                          getValue(path: string): KvElement | string | null;
                       }
 
                       export declare class KvReader {

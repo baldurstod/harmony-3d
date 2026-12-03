@@ -6,14 +6,25 @@ import { BackGround, BackGroundResult } from './background';
 const tempVec3 = vec3.create();
 
 export interface ColorBackgroundParameters {
+	/** Color. */
 	color?: vec4;
+	/** Red component. Ignored if color is provided. Default to 0. */
+	r?: number;
+	/** Green component. Ignored if color is provided. Default to 0. */
+	g?: number;
+	/** Blue component. Ignored if color is provided. Default to 0. */
+	b?: number;
+	/** Alpha component. Ignored if color is provided. Default to 1. */
+	a?: number;
 }
 
 export class ColorBackground extends BackGround {
-	#color = vec4.fromValues(0, 0, 0, 1);
+	#color: vec4 = vec4.fromValues(0, 0, 0, 1);
 
 	constructor(params: ColorBackgroundParameters = {}) {
 		super();
+
+		this.#color = vec4.fromValues(params.r ?? 0, params.g ?? 0, params.b ?? 0, params.a ?? 1);
 
 		if (params.color) {
 			vec4.copy(this.#color, params.color);

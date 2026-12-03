@@ -597,6 +597,7 @@ class ColorBackground extends BackGround {
     #color = vec4.fromValues(0, 0, 0, 1);
     constructor(params = {}) {
         super();
+        this.#color = vec4.fromValues(params.r ?? 0, params.g ?? 0, params.b ?? 0, params.a ?? 1);
         if (params.color) {
             vec4.copy(this.#color, params.color);
         }
@@ -20807,6 +20808,8 @@ var Kv3Type;
     Kv3Type[Kv3Type["Byte"] = 23] = "Byte";
     Kv3Type[Kv3Type["TypedArray2"] = 24] = "TypedArray2";
     Kv3Type[Kv3Type["TypedArray3"] = 25] = "TypedArray3";
+    Kv3Type[Kv3Type["UnsignedIntZero"] = 26] = "UnsignedIntZero";
+    Kv3Type[Kv3Type["UnsignedIntOne"] = 27] = "UnsignedIntOne";
 })(Kv3Type || (Kv3Type = {}));
 var Kv3Flag;
 (function (Kv3Flag) {
@@ -20861,6 +20864,8 @@ class Kv3Value {
             case Kv3Type.Double:
             case Kv3Type.DoubleZero:
             case Kv3Type.DoubleOne:
+            case Kv3Type.UnsignedIntZero:
+            case Kv3Type.UnsignedIntOne:
                 return true;
         }
         return false;
@@ -20883,6 +20888,8 @@ class Kv3Value {
             case Kv3Type.DoubleOne:
             case Kv3Type.Float:
             case Kv3Type.Double:
+            case Kv3Type.UnsignedIntZero:
+            case Kv3Type.UnsignedIntOne:
                 return this.isArray();
         }
         return false;
@@ -20971,6 +20978,8 @@ function formatTypedArray(type, subType, flagString, arr, linePrefix) {
             case Kv3Type.IntOne:
             case Kv3Type.UnsignedInt32:
             case Kv3Type.UnsignedInt64:
+            case Kv3Type.UnsignedIntZero:
+            case Kv3Type.UnsignedIntOne:
                 //typedArrayString += flagString + value + ', ';
                 typedArrayString += flagString + String(value);
                 if (i == m) {
@@ -21016,6 +21025,8 @@ function formatTypedArray(type, subType, flagString, arr, linePrefix) {
         case Kv3Type.IntOne:
         case Kv3Type.UnsignedInt32:
         case Kv3Type.UnsignedInt64:
+        case Kv3Type.UnsignedIntZero:
+        case Kv3Type.UnsignedIntOne:
             return `[ ${typedArrayString}]`;
         case Kv3Type.Element:
             return `\n${linePrefix}[${typedArrayString}\n${linePrefix}]`;
@@ -23197,6 +23208,21 @@ class KvElement {
         s.push(linePrefix);
         s.push('}\n');
         return s.join('');
+    }
+    getValue(path) {
+        let data = this;
+        if (!data) {
+            return null;
+        }
+        let sub;
+        for (const p of path.split('.')) {
+            sub = data[p];
+            if (!sub) {
+                return null;
+            }
+            data = sub;
+        }
+        return data;
     }
 }
 class KvReader {
@@ -52124,9 +52150,11 @@ function readBinaryKv3Element(context, version, byteReader, doubleReader, quadRe
             return new Kv3Value(elementType, false, flag);
         case Kv3Type.IntZero:
         case Kv3Type.DoubleZero:
+        case Kv3Type.UnsignedIntZero:
             return new Kv3Value(elementType, 0, flag);
         case Kv3Type.IntOne:
         case Kv3Type.DoubleOne:
+        case Kv3Type.UnsignedIntOne:
             return new Kv3Value(elementType, 1, flag);
         case Kv3Type.Float:
             return new Kv3Value(elementType, quadReader.getFloat32(), flag);
@@ -52404,6 +52432,7 @@ function readElement(reader, stringDictionary, occurences) {
             }
         case Kv3Type.IntOne:
         case Kv3Type.DoubleOne:
+        case Kv3Type.UnsignedIntOne:
             if (occurences) {
                 const arr = new Array(occurences);
                 for (let i = 0; i < occurences; i++) {
@@ -52418,6 +52447,7 @@ function readElement(reader, stringDictionary, occurences) {
             }
         case Kv3Type.IntZero:
         case Kv3Type.DoubleZero:
+        case Kv3Type.UnsignedIntZero:
             if (occurences) {
                 const arr = new Array(occurences);
                 for (let i = 0; i < occurences; i++) {

@@ -413,9 +413,11 @@ function readBinaryKv3Element(context: Kv3Context, version: number, byteReader: 
 			return new Kv3Value(elementType, false, flag);
 		case Kv3Type.IntZero:
 		case Kv3Type.DoubleZero:
+		case Kv3Type.UnsignedIntZero:
 			return new Kv3Value(elementType, 0, flag);
 		case Kv3Type.IntOne:
 		case Kv3Type.DoubleOne:
+		case Kv3Type.UnsignedIntOne:
 			return new Kv3Value(elementType, 1, flag);
 		case Kv3Type.Float:
 			return new Kv3Value(elementType, quadReader.getFloat32(), flag);
@@ -710,6 +712,7 @@ function readElement(reader: BinaryReader, stringDictionary: string[], occurence
 			break;
 		case Kv3Type.IntOne:
 		case Kv3Type.DoubleOne:
+		case Kv3Type.UnsignedIntOne:
 			if (occurences) {
 				const arr: number[] = new Array(occurences);
 				for (let i = 0; i < occurences; i++) {
@@ -724,6 +727,7 @@ function readElement(reader: BinaryReader, stringDictionary: string[], occurence
 			break;
 		case Kv3Type.IntZero:
 		case Kv3Type.DoubleZero:
+		case Kv3Type.UnsignedIntZero:
 			if (occurences) {
 				const arr: number[] = new Array(occurences);
 				for (let i = 0; i < occurences; i++) {
