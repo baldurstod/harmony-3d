@@ -124,9 +124,13 @@ export interface AddCanvasOptions {
 }
 
 export interface ExportCanvasToBlobOptions {
-	/** If provided, set the canvas width. */
+	/** The top coordinate of the area to export. Default to 0. */
+	top?: number;
+	/** The left coordinate of the area to export. Default to 0. */
+	left?: number;
+	/** The width of the area to export. Default to the canvas width. */
 	width?: number;
-	/** If provided, set the canvas height. */
+	/** The height of the area to export. Default to the canvas height. */
 	height?: number;
 	/**
 	 * Image format. Deafault to image/png
@@ -1495,13 +1499,25 @@ class GraphicsClass {
 
 		try {
 			this.#allowTransfertBitmap = false;
-			this.#renderMultiCanvas(canvasDefinition, 0, { DisableToolRendering: true, width: options?.width, height: options?.height, forceRendering: true });
-			//this._savePicture(filename, type, quality);
-			const blob = await this.toBlob(options?.type, options?.quality);
-			this.#allowTransfertBitmap = true;
+			this.#renderMultiCanvas(canvasDefinition, 0, { DisableToolRendering: true, forceRendering: true });
+			//const blob = await this.toBlob(options?.type, options?.quality);
+			let blob: Blob | null = null;
+			const srcCanvas = this.#canvas ?? this.#offscreenCanvas;
+			if (srcCanvas) {
+				const width = options?.width ?? srcCanvas.width;
+				const height = options?.height ?? srcCanvas.height;
+				const dstCanvas = new OffscreenCanvas(width, height);
+				const ctx = dstCanvas.getContext('2d');
+				if (ctx) {
+					ctx.drawImage(srcCanvas, options?.left ?? 0, options?.top ?? 0, width, height, 0, 0, width, height);
+					blob = await dstCanvas.convertToBlob({ type: options?.type, quality: options?.quality }) ?? null;
+				}
+			}
 			return blob;
 		} catch (e) {
 			console.info(e);
+		} finally {
+			this.#allowTransfertBitmap = true;
 		}
 
 		return null;
@@ -1522,7 +1538,7 @@ class GraphicsClass {
 		if (this.#canvas) {
 			this.#canvas.toBlob(callback, type, quality);
 		} else {
-			const blob = await this.#offscreenCanvas?.convertToBlob({ type: type, quality: quality });
+			const blob = await this.#offscreenCanvas?.convertToBlob({ type, quality });
 			promiseResolve!(blob ?? null);
 		}
 		return promise;

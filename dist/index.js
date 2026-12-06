@@ -19898,14 +19898,27 @@ class GraphicsClass {
         }
         try {
             this.#allowTransfertBitmap = false;
-            this.#renderMultiCanvas(canvasDefinition, 0, { DisableToolRendering: true, width: options?.width, height: options?.height, forceRendering: true });
-            //this._savePicture(filename, type, quality);
-            const blob = await this.toBlob(options?.type, options?.quality);
-            this.#allowTransfertBitmap = true;
+            this.#renderMultiCanvas(canvasDefinition, 0, { DisableToolRendering: true, forceRendering: true });
+            //const blob = await this.toBlob(options?.type, options?.quality);
+            let blob = null;
+            const srcCanvas = this.#canvas ?? this.#offscreenCanvas;
+            if (srcCanvas) {
+                const width = options?.width ?? srcCanvas.width;
+                const height = options?.height ?? srcCanvas.height;
+                const dstCanvas = new OffscreenCanvas(width, height);
+                const ctx = dstCanvas.getContext('2d');
+                if (ctx) {
+                    ctx.drawImage(srcCanvas, options?.left ?? 0, options?.top ?? 0, width, height, 0, 0, width, height);
+                    blob = await dstCanvas.convertToBlob({ type: options?.type, quality: options?.quality }) ?? null;
+                }
+            }
             return blob;
         }
         catch (e) {
             console.info(e);
+        }
+        finally {
+            this.#allowTransfertBitmap = true;
         }
         return null;
     }
@@ -19924,7 +19937,7 @@ class GraphicsClass {
             this.#canvas.toBlob(callback, type, quality);
         }
         else {
-            const blob = await this.#offscreenCanvas?.convertToBlob({ type: type, quality: quality });
+            const blob = await this.#offscreenCanvas?.convertToBlob({ type, quality });
             promiseResolve(blob ?? null);
         }
         return promise;

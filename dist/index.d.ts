@@ -2048,9 +2048,13 @@ declare class Channel {
                       export declare function ExponentialDecay(decayTo: number, decayTime: number, dt: number): number;
 
                       declare interface ExportCanvasToBlobOptions {
-                          /** If provided, set the canvas width. */
+                          /** The top coordinate of the area to export. Default to 0. */
+                          top?: number;
+                          /** The left coordinate of the area to export. Default to 0. */
+                          left?: number;
+                          /** The width of the area to export. Default to the canvas width. */
                           width?: number;
-                          /** If provided, set the canvas height. */
+                          /** The height of the area to export. Default to the canvas height. */
                           height?: number;
                           /**
                            * Image format. Deafault to image/png
