@@ -2068,6 +2068,27 @@ declare class Channel {
                           quality?: number;
                       }
 
+                      declare interface ExportCanvasToVideoOptions {
+                          /** The top coordinate of the area to export. Default to 0. */
+                          top?: number;
+                          /** The left coordinate of the area to export. Default to 0. */
+                          left?: number;
+                          /** The width of the area to export. Default to the canvas width. */
+                          width?: number;
+                          /** The height of the area to export. Default to the canvas height. */
+                          height?: number;
+                          /** The rate of capture of each frame. Default to the rendering rate. */
+                          frameRate?: number;
+                          /** The stream bitrate. */
+                          bitsPerSecond?: number;
+                          /**
+                           * Mime type of the video. If an array is supplied, the first mime type supported
+                           * by the browser will be used. If no mime type is provided or the browser doesn't support any
+                           * mime type, a default mime type will be used.
+                           */
+                          mimeType?: string | string[];
+                      }
+
                       export declare function exportToBinaryFBX(entity: Entity): Promise<ArrayBuffer>;
 
                       declare class ExpressionSample {
@@ -3016,6 +3037,13 @@ declare class Channel {
                           static _savePicture(filename: string, type?: string, quality?: number): Promise<void>;
                           static startRecording(frameRate: number | undefined, bitsPerSecond: number, canvas?: HTMLCanvasElement): void;
                           static stopRecording(fileName?: string): void;
+                          /**
+                           * Creates a Blob object representing the image contained in requested canvas
+                           * @param name Name of the canvas to get the blob of.
+                           * @param options
+                           * @returns
+                           */
+                          static exportCanvasToVideo(name: string, options?: ExportCanvasToVideoOptions): Promise<((filename: string) => void) | null>;
                           static getParameter(param: GLenum): any;
                           static cleanupGLError(): void;
                           static getGLError(context: string): void;

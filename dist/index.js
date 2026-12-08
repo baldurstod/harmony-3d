@@ -18944,6 +18944,9 @@ class GraphicsClass {
     static #pointerDownFunc = (event) => this.#pointerDown(event);
     static #pointerMoveFunc = (event) => this.#pointerMove(event);
     static #pointerUpFunc = (event) => this.#pointerUp(event);
+    static #exportVideo = {
+        recording: false
+    };
     static {
         this.setShaderPrecision(ShaderPrecision.Medium);
         this.setShaderQuality(ShaderQuality.Medium);
@@ -19349,6 +19352,9 @@ class GraphicsClass {
             }
             // TODO: set in the previous state
             this.disableScissorTest();
+        }
+        if (this.#exportVideo.recording) {
+            this.#exportVideo.ctx.drawImage(canvas.canvas, this.#exportVideo.left, this.#exportVideo.top, this.#exportVideo.width, this.#exportVideo.height, 0, 0, this.#exportVideo.width, this.#exportVideo.height);
         }
         if (this.#allowTransfertBitmap && context.transferBitmap !== false) {
             const bitmap = this.#offscreenCanvas.transferToImageBitmap();
@@ -19970,6 +19976,65 @@ class GraphicsClass {
         //Stop the canvas stream
         this.#mediaRecorder?.stream.getVideoTracks()?.[0]?.stop();
     }
+    /**
+     * Creates a Blob object representing the image contained in requested canvas
+     * @param name Name of the canvas to get the blob of.
+     * @param options
+     * @returns
+     */
+    static async exportCanvasToVideo(name, options) {
+        const canvasDefinition = this.#canvases.get(name);
+        if (!canvasDefinition) {
+            return null;
+        }
+        const mimeType = getMediaRecorderMimeType(options?.mimeType ?? RECORDER_MIME_TYPE);
+        if (!mimeType) {
+            return null;
+        }
+        try {
+            this.#exportVideo.canvas = canvasDefinition;
+            const srcCanvas = this.#canvas ?? this.#offscreenCanvas;
+            if (srcCanvas) {
+                const width = options?.width ?? srcCanvas.width;
+                const height = options?.height ?? srcCanvas.height;
+                const dstCanvas = createElement('canvas', { width, height }); //new OffscreenCanvas(width, height);
+                const ctx = dstCanvas.getContext('2d');
+                if (ctx) {
+                    this.#exportVideo.dstCanvas = dstCanvas;
+                    this.#exportVideo.ctx = ctx;
+                    this.#exportVideo.top = options?.top ?? 0;
+                    this.#exportVideo.left = options?.left ?? 0;
+                    this.#exportVideo.width = width;
+                    this.#exportVideo.height = height;
+                    const stream = dstCanvas.captureStream(options?.frameRate);
+                    const mediaRecorder = new MediaRecorder(stream, { mimeType, bitsPerSecond: options?.bitsPerSecond });
+                    mediaRecorder.start();
+                    this.#exportVideo.mediaRecorder = mediaRecorder;
+                    this.#exportVideo.recording = true;
+                    const stopFunc = (filename) => {
+                        if (!this.#exportVideo.recording || !this.#exportVideo.mediaRecorder) {
+                            return;
+                        }
+                        // stop recording
+                        this.#exportVideo.recording = false;
+                        const mediaRecorder = this.#exportVideo.mediaRecorder;
+                        mediaRecorder.ondataavailable = (event) => {
+                            const blob = new Blob([event.data], { type: mimeType });
+                            saveFile(new File([blob], filename));
+                        };
+                        mediaRecorder.stop();
+                        //Stop the canvas stream
+                        mediaRecorder?.stream.getVideoTracks()?.[0]?.stop();
+                    };
+                    return stopFunc;
+                }
+            }
+        }
+        catch (e) {
+            console.info(e);
+        }
+        return null;
+    }
     static getParameter(param) {
         return this.glContext?.getParameter(param);
     }
@@ -20010,6 +20075,23 @@ class GraphicsClass {
     }
 }
 setGraphics(GraphicsClass);
+function getMediaRecorderMimeType(mimeType) {
+    if (typeof mimeType === 'string') {
+        mimeType = [mimeType];
+    }
+    for (const type of mimeType) {
+        if (MediaRecorder.isTypeSupported(type)) {
+            return type;
+        }
+    }
+    const defaultTypes = ['video/webm', 'video/mp4'];
+    for (const type of defaultTypes) {
+        if (MediaRecorder.isTypeSupported(type)) {
+            return type;
+        }
+    }
+    return null;
+}
 
 let webGLTextures;
 function trackWebGLTextures() {

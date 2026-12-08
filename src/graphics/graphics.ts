@@ -144,6 +144,28 @@ export interface ExportCanvasToBlobOptions {
 	quality?: number;
 }
 
+export interface ExportCanvasToVideoOptions {
+	/** The top coordinate of the area to export. Default to 0. */
+	top?: number;
+	/** The left coordinate of the area to export. Default to 0. */
+	left?: number;
+	/** The width of the area to export. Default to the canvas width. */
+	width?: number;
+	/** The height of the area to export. Default to the canvas height. */
+	height?: number;
+	/** The rate of capture of each frame. Default to the rendering rate. */
+	frameRate?: number;
+	/** The stream bitrate. */
+	bitsPerSecond?: number;
+	/**
+	 * Mime type of the video. If an array is supplied, the first mime type supported
+	 * by the browser will be used. If no mime type is provided or the browser doesn't support any
+	 * mime type, a default mime type will be used.
+	 */
+	mimeType?: string | string[];
+
+}
+
 /**
  * Definition of a scene layout
  * initCanvas must be called with useOffscreenCanvas = true to take effect
@@ -348,6 +370,25 @@ class GraphicsClass {
 	static #pointerDownFunc = (event: PointerEvent): void => this.#pointerDown(event);
 	static #pointerMoveFunc = (event: PointerEvent): void => this.#pointerMove(event);
 	static #pointerUpFunc = (event: PointerEvent): void => this.#pointerUp(event);
+	static readonly #exportVideo: {
+		recording: boolean;
+		/** Canvas to export */
+		canvas?: CanvasAttributes;
+		dstCanvas?: HTMLCanvasElement;
+		/** Rendering context */
+		ctx?: CanvasRenderingContext2D;
+		/** The top coordinate of the area to export. Default to 0. */
+		top?: number;
+		/** The left coordinate of the area to export. Default to 0. */
+		left?: number;
+		/** The width of the area to export. Default to the canvas width. */
+		width?: number;
+		/** The height of the area to export. Default to the canvas height. */
+		height?: number;
+		mediaRecorder?: MediaRecorder;
+	} = {
+			recording: false
+		};
 
 	static {
 		this.setShaderPrecision(ShaderPrecision.Medium);
@@ -835,6 +876,11 @@ class GraphicsClass {
 			this.disableScissorTest();
 		}
 
+		if (this.#exportVideo.recording) {
+			this.#exportVideo.ctx!.drawImage(canvas.canvas,
+				this.#exportVideo.left!, this.#exportVideo.top!, this.#exportVideo.width!, this.#exportVideo.height!,
+				0, 0, this.#exportVideo.width!, this.#exportVideo.height!);
+		}
 
 		if (this.#allowTransfertBitmap && context.transferBitmap !== false) {
 			const bitmap = this.#offscreenCanvas!.transferToImageBitmap();
@@ -1575,6 +1621,74 @@ class GraphicsClass {
 		this.#mediaRecorder?.stream.getVideoTracks()?.[0]?.stop();
 	}
 
+	/**
+	 * Creates a Blob object representing the image contained in requested canvas
+	 * @param name Name of the canvas to get the blob of.
+	 * @param options
+	 * @returns
+	 */
+	static async exportCanvasToVideo(name: string, options?: ExportCanvasToVideoOptions): Promise<((filename: string) => void) | null> {
+		const canvasDefinition = this.#canvases.get(name);
+		if (!canvasDefinition) {
+			return null;
+		}
+
+		const mimeType = getMediaRecorderMimeType(options?.mimeType ?? RECORDER_MIME_TYPE);
+		if (!mimeType) {
+			return null;
+		}
+
+		try {
+			this.#exportVideo.canvas = canvasDefinition;
+			const srcCanvas = this.#canvas ?? this.#offscreenCanvas;
+			if (srcCanvas) {
+				const width = options?.width ?? srcCanvas.width;
+				const height = options?.height ?? srcCanvas.height;
+				const dstCanvas = createElement('canvas', { width, height });//new OffscreenCanvas(width, height);
+				const ctx = dstCanvas.getContext('2d');
+				if (ctx) {
+					this.#exportVideo.dstCanvas = dstCanvas;
+					this.#exportVideo.ctx = ctx;
+					this.#exportVideo.top = options?.top ?? 0;
+					this.#exportVideo.left = options?.left ?? 0;
+					this.#exportVideo.width = width;
+					this.#exportVideo.height = height;
+
+					const stream = dstCanvas.captureStream(options?.frameRate);
+
+					const mediaRecorder = new MediaRecorder(stream, { mimeType, bitsPerSecond: options?.bitsPerSecond });
+					mediaRecorder.start();
+					this.#exportVideo.mediaRecorder = mediaRecorder;
+
+					this.#exportVideo.recording = true;
+
+					const stopFunc = (filename: string) => {
+						if (!this.#exportVideo.recording || !this.#exportVideo.mediaRecorder) {
+							return;
+						}
+						// stop recording
+						this.#exportVideo.recording = false;
+						const mediaRecorder = this.#exportVideo.mediaRecorder
+
+						mediaRecorder.ondataavailable = (event): void => {
+							const blob = new Blob([event.data], { type: mimeType });
+							saveFile(new File([blob], filename));
+						}
+						mediaRecorder.stop();
+						//Stop the canvas stream
+						mediaRecorder?.stream.getVideoTracks()?.[0]?.stop();
+					}
+
+					return stopFunc;
+				}
+			}
+		} catch (e) {
+			console.info(e);
+		}
+
+		return null;
+	}
+
 	static getParameter(param: GLenum): any {
 		return this.glContext?.getParameter(param);
 	}
@@ -1623,3 +1737,25 @@ class GraphicsClass {
 setGraphics(GraphicsClass);
 
 export type GraphicsType = typeof GraphicsClass;
+
+
+function getMediaRecorderMimeType(mimeType: string | string[]): string | null {
+	if (typeof mimeType === 'string') {
+		mimeType = [mimeType];
+	}
+
+	for (const type of mimeType) {
+		if (MediaRecorder.isTypeSupported(type)) {
+			return type;
+		}
+	}
+
+	const defaultTypes = ['video/webm', 'video/mp4'];
+	for (const type of defaultTypes) {
+		if (MediaRecorder.isTypeSupported(type)) {
+			return type;
+		}
+	}
+
+	return null;
+}
