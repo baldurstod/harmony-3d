@@ -1627,7 +1627,7 @@ class GraphicsClass {
 	 * @param options
 	 * @returns
 	 */
-	static async exportCanvasToVideo(name: string, options?: ExportCanvasToVideoOptions): Promise<((filename: string) => void) | null> {
+	static exportCanvasToVideo(name: string, options?: ExportCanvasToVideoOptions): ((filename: string) => void) | null {
 		const canvasDefinition = this.#canvases.get(name);
 		if (!canvasDefinition) {
 			return null;
@@ -1662,7 +1662,7 @@ class GraphicsClass {
 
 					this.#exportVideo.recording = true;
 
-					const stopFunc = (filename: string) => {
+					const stopFunc = (filename: string): void => {
 						if (!this.#exportVideo.recording || !this.#exportVideo.mediaRecorder) {
 							return;
 						}

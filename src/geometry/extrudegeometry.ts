@@ -14,7 +14,7 @@ type ExtrudeGeometryParameters = {
 	curveSegments?: number;
 	bevelEnabled?: boolean;
 	steps?: number;
-	uvGenerator?: any/*TODO: fix type*/;
+	uvGenerator?: UVGenerator/*TODO: fix type*/;
 	extrudePath?: Curve;
 };
 
@@ -24,7 +24,7 @@ class ExtrudeGeometry extends BufferGeometry {
 		options: ExtrudeGeometryParameters
 	};
 
-	createGeometry(shapes: Shape[], options: ExtrudeGeometryParameters) {
+	createGeometry(shapes: Shape[], options: ExtrudeGeometryParameters): void {
 
 		this.parameters = {
 			shapes: shapes,
@@ -33,6 +33,7 @@ class ExtrudeGeometry extends BufferGeometry {
 
 		shapes = Array.isArray(shapes) ? shapes : [shapes];
 
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const scope = this;
 
 		const indicesArray: number[] = [];
@@ -55,7 +56,7 @@ class ExtrudeGeometry extends BufferGeometry {
 
 		// functions
 
-		function addShape(shape: Shape) {
+		function addShape(shape: Shape): void {
 
 			const placeholder: number[] = [];
 			const startIndex = verticesArray.length / 3;
@@ -66,20 +67,21 @@ class ExtrudeGeometry extends BufferGeometry {
 			const steps = options.steps ?? 1;
 			const depth = options.depth ?? 100;
 
-			let bevelEnabled = options.bevelEnabled ?? true;
+			const bevelEnabled = options.bevelEnabled ?? true;
 			let bevelThickness = options.bevelThickness ?? 6;
 			let bevelSize = options.bevelSize ?? bevelThickness - 2;
 			let bevelOffset = options.bevelOffset ?? 0;
 			let bevelSegments = options.bevelSegments ?? 3;
 
-			const extrudePath = options.extrudePath;
+			//const extrudePath = options.extrudePath;
 
 			const uvgen = options.uvGenerator ?? WorldUVGenerator;
 
 			//
 
-			let extrudePts, extrudeByPath = false;
-			let splineTube, binormal, normal, position2;
+			//let extrudePts;
+			const extrudeByPath = false;
+			//let splineTube, binormal, normal, position2;
 
 			// TODO
 			/*
@@ -171,7 +173,7 @@ class ExtrudeGeometry extends BufferGeometry {
 			// Find directions for point movement
 
 
-			function getBevelVec(inPt: vec3, inPrev: vec3, inNext: vec3) {
+			function getBevelVec(inPt: vec3, inPrev: vec3, inNext: vec3): vec2 {
 
 				// computes for inPt the corresponding point inPt' on a new contour
 				//   shifted by 1 unit (length of normalized vector) to the left
@@ -485,9 +487,9 @@ class ExtrudeGeometry extends BufferGeometry {
 
 			/////  Internal functions
 
-			function buildLidFaces() {
+			function buildLidFaces(): void {
 
-				const start = verticesArray.length / 3;
+				//const start = verticesArray.length / 3;
 
 				if (bevelEnabled) {
 
@@ -543,9 +545,9 @@ class ExtrudeGeometry extends BufferGeometry {
 
 			// Create faces for the z-sides of the shape
 
-			function buildSideFaces() {
+			function buildSideFaces(): void {
 
-				const start = verticesArray.length / 3;
+				//const start = verticesArray.length / 3;
 				let layeroffset = 0;
 				sidewalls(contour, layeroffset);
 				layeroffset += contour.length;
@@ -566,7 +568,7 @@ class ExtrudeGeometry extends BufferGeometry {
 
 			}
 
-			function sidewalls(contour: vec3[], layeroffset: number) {
+			function sidewalls(contour: vec3[], layeroffset: number): void {
 
 				let i = contour.length;
 
@@ -596,7 +598,7 @@ class ExtrudeGeometry extends BufferGeometry {
 
 			}
 
-			function v(x: number, y: number, z: number) {
+			function v(x: number, y: number, z: number): void {
 
 				placeholder.push(x);
 				placeholder.push(y);
@@ -605,7 +607,7 @@ class ExtrudeGeometry extends BufferGeometry {
 			}
 
 
-			function f3(a: number, b: number, c: number) {
+			function f3(a: number, b: number, c: number): void {
 				addIndex(a + startIndex);
 				addIndex(b + startIndex);
 				addIndex(c + startIndex);
@@ -623,7 +625,7 @@ class ExtrudeGeometry extends BufferGeometry {
 
 			}
 
-			function f4(a: number, b: number, c: number, d: number) {
+			function f4(a: number, b: number, c: number, d: number): void {
 				addIndex(a + startIndex);
 				addIndex(b + startIndex);
 				addIndex(d + startIndex);
@@ -654,11 +656,12 @@ class ExtrudeGeometry extends BufferGeometry {
 
 			}
 
-			function addIndex(index: number) {
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			function addIndex(index: number): void {
 				indicesArray.push(indicesArray.length);
 			}
 
-			function addVertex(index: number) {
+			function addVertex(index: number): void {
 				verticesArray.push(placeholder[index * 3 + 0]!);
 				verticesArray.push(placeholder[index * 3 + 1]!);
 				verticesArray.push(placeholder[index * 3 + 2]!);
@@ -666,7 +669,7 @@ class ExtrudeGeometry extends BufferGeometry {
 			}
 
 
-			function addUV(vector2: vec2) {
+			function addUV(vector2: vec2): void {
 				uvArray.push(vector2[0]);
 				uvArray.push(vector2[1]);
 			}
@@ -688,9 +691,14 @@ class ExtrudeGeometry extends BufferGeometry {
 	*/
 }
 
+export interface UVGenerator {
+	generateTopUV(geometry: BufferGeometry, vertices: number[], indexA: number, indexB: number, indexC: number): [vec2, vec2, vec2];
+	generateSideWallUV(geometry: BufferGeometry, vertices: number[], indexA: number, indexB: number, indexC: number, indexD: number): [vec2, vec2, vec2, vec2]
+}
+
 const WorldUVGenerator = {
 
-	generateTopUV: function (geometry: BufferGeometry, vertices: number[], indexA: number, indexB: number, indexC: number) {
+	generateTopUV: function (geometry: BufferGeometry, vertices: number[], indexA: number, indexB: number, indexC: number): [vec2, vec2, vec2] {
 		const a_x: number = vertices[indexA * 3]!;
 		const a_y: number = vertices[indexA * 3 + 1]!;
 		const b_x: number = vertices[indexB * 3]!;
@@ -702,10 +710,10 @@ const WorldUVGenerator = {
 			vec2.fromValues(a_x, a_y),
 			vec2.fromValues(b_x, b_y),
 			vec2.fromValues(c_x, c_y)
-		]!;
+		];
 	},
 
-	generateSideWallUV: function (geometry: BufferGeometry, vertices: number[], indexA: number, indexB: number, indexC: number, indexD: number) {
+	generateSideWallUV: function (geometry: BufferGeometry, vertices: number[], indexA: number, indexB: number, indexC: number, indexD: number): [vec2, vec2, vec2, vec2] {
 
 		const a_x: number = vertices[indexA * 3]!;
 		const a_y: number = vertices[indexA * 3 + 1]!;

@@ -57,7 +57,7 @@ export class BufferAttribute {
 		return this;
 	}
 
-	get type() {
+	get type(): number {
 		return this.#type;
 	}
 
@@ -75,7 +75,7 @@ export class BufferAttribute {
 		this.#solidWireframeDirty = true;
 	}
 
-	setArray(array: typeof TypedArrayProto) {
+	setArray(array: typeof TypedArrayProto): void {
 		if (!(array instanceof TypedArrayProto)) {
 			throw new TypeError('Argument array must be a TypedArray');
 		}
@@ -111,7 +111,7 @@ export class BufferAttribute {
 				this.#type = GL_UNSIGNED_INT;
 				break;
 			default:
-				throw 'Unsupported array type';
+				throw new Error('Unsupported array type');
 		}
 	}
 
@@ -119,7 +119,7 @@ export class BufferAttribute {
 		return this._array ?? null;
 	}
 
-	update(glContext: WebGLAnyRenderingContext) {
+	update(glContext: WebGLAnyRenderingContext): void {
 		if (this.dirty && this._array) {
 			if (!this._buffer) {
 				this._buffer = glContext.createBuffer();//TODOv3: createBuffer in graphics
@@ -134,7 +134,7 @@ export class BufferAttribute {
 		}
 	}
 
-	updateWireframe(glContext: WebGLAnyRenderingContext) {
+	updateWireframe(glContext: WebGLAnyRenderingContext): void {
 		if (this.#wireframeDirty && this._array) {
 			if (this._buffer === undefined) {
 				this._buffer = glContext.createBuffer();//TODOv3: createBuffer in graphics
@@ -166,15 +166,15 @@ export class BufferAttribute {
 		}
 	}
 
-	clone() {
+	clone(): Uint8BufferAttribute {
 		return new (this.constructor as typeof Uint8BufferAttribute)(this.#source, this.itemSize, this.wgslName/*, this._array.byteOffset, this._array.byteLength*/);
 	}
 
-	setSource(source: any) {
+	setSource(source: any): void {
 		this.#source = source;
 	}
 
-	getBuffer() {
+	getBuffer(): WebGLBuffer | null {
 		return this._buffer;
 	}
 }
@@ -183,7 +183,7 @@ export class Uint8BufferAttribute extends BufferAttribute {//fixme
 	constructor(array: typeof TypedArrayProto, itemSize: number, wgslName: string, offset?: number, length?: number) {
 		super(null, 1, itemSize, wgslName, getUint8Format(itemSize));
 		this.setSource(array);
-		this.setArray(new Uint8Array(array));
+		this.setArray(new Uint8Array(array, offset, length));
 	}
 }
 

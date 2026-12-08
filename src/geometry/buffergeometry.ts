@@ -1,6 +1,5 @@
 import { DEBUG, TESTING } from '../buildoptions';
 import { HasUsers, ObjectUser } from '../interfaces/hasusers';
-import { WebGLAnyRenderingContext } from '../types';
 import { Properties } from '../utils/properties';
 import { GL_ELEMENT_ARRAY_BUFFER, GL_UNSIGNED_INT, GL_UNSIGNED_SHORT } from '../webgl/constants';
 import { BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute } from './bufferattribute';
@@ -26,23 +25,23 @@ export class BufferGeometry implements HasUsers {
 		}
 	}
 
-	getAttribute(name: string) {
+	getAttribute(name: string): BufferAttribute | undefined {
 		return this.attributes.get(name);
 	}
 
-	setAttribute(name: string, attribute: BufferAttribute) {
+	setAttribute(name: string, attribute: BufferAttribute): void {
 		this.attributes.set(name, attribute);
 	}
 
-	hasAttribute(name: string) {
+	hasAttribute(name: string): boolean {
 		return this.attributes.has(name);
 	}
 
-	deleteAttribute(name: string) {
+	deleteAttribute(name: string): void {
 		this.attributes.delete(name);
 	}
 
-	get elementArrayType() {
+	get elementArrayType(): number {
 		return this.#elementArrayType;
 	}
 
@@ -58,10 +57,10 @@ export class BufferGeometry implements HasUsers {
 		this.uniforms.delete(name);
 	}*/
 
-	setIndex(attribute: BufferAttribute) {//fixme
+	setIndex(attribute: BufferAttribute): void {//fixme
 		if (DEBUG) {
 			if (!(attribute instanceof Uint16BufferAttribute) && !(attribute instanceof Uint32BufferAttribute)) {
-				throw 'attribute must be Uint16BufferAttribute or Uint32BufferAttribute';
+				throw new Error('attribute must be Uint16BufferAttribute or Uint32BufferAttribute');
 			}
 		}
 		this.#elementArrayType = attribute instanceof Uint32BufferAttribute ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT;
@@ -85,17 +84,19 @@ export class BufferGeometry implements HasUsers {
 		return this.getAttribute('index') ?? null;
 	}
 
-	update(glContext: WebGLAnyRenderingContext) {
-		throw 'error';
+	update(/*glContext: WebGLAnyRenderingContext*/): void {
+		throw new Error('error');
+		/*
 		if (this.dirty) {
 			for (const [name, attribute] of this.attributes) {
 				attribute.update(glContext);
 			}
 			this.dirty = false;
 		}
+		*/
 	}
 
-	computeVertexNormals() {
+	computeVertexNormals(): void {
 		/* TODO
 		var index = this.index;
 		var attributes = this.attributes;
@@ -189,11 +190,11 @@ export class BufferGeometry implements HasUsers {
 		return clone;
 	}
 
-	addUser(user: ObjectUser) {
+	addUser(user: ObjectUser): void {
 		this.#users.add(user);
 	}
 
-	removeUser(user: ObjectUser) {
+	removeUser(user: ObjectUser): void {
 		this.#users.delete(user);
 		this.dispose();
 	}
@@ -202,7 +203,7 @@ export class BufferGeometry implements HasUsers {
 		return this.#users.size == 0;
 	}
 
-	hasOnlyUser(user: ObjectUser) {
+	hasOnlyUser(user: ObjectUser): boolean {
 		return (this.#users.size == 1) && (this.#users.has(user));
 	}
 
