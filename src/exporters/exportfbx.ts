@@ -361,8 +361,14 @@ function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exporte
 				quat.mul(transformedQuat, ROTATE_Z, boneParentSkeletonBone.worldQuat);
 				quatToEulerDeg(angles, transformedQuat);
 			} else {
-				fbxBone.localTranslation.value = boneParentSkeletonBone.position;
-				quatToEulerDeg(angles, boneParentSkeletonBone.quaternion);
+				if (boneParent && !(boneParent as Bone).parentSkeletonBone) {
+					const inv = quat.invert(quat.create(), boneParent.getWorldOrientation());
+					quatToEulerDeg(angles, quat.mul(quat.create(), inv, boneParentSkeletonBone.getWorldOrientation()));
+					fbxBone.localTranslation.value = vec3.transformQuat(vec3.create(), bone.getWorldPosition(), inv);
+				} else {
+					fbxBone.localTranslation.value = boneParentSkeletonBone.position;
+					quatToEulerDeg(angles, boneParentSkeletonBone.quaternion);
+				}
 			}
 		} else {
 			if ((boneParent as Skeleton).isSkeleton) {
