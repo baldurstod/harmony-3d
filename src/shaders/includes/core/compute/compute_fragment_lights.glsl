@@ -70,7 +70,8 @@ export default `
 #if defined( RE_IndirectDiffuse )
 	#ifndef SKIP_LIGHT_WARP
 		#ifdef USE_LIGHT_WARP_MAP
-			irradiance *= getLightWarp(saturate(luminance(irradiance)));
+			// TODO: sort out the light warp
+			//irradiance *= getLightWarp(saturate(luminance(irradiance)));
 		#endif
 	#endif
 

@@ -4023,7 +4023,7 @@ class BufferAttribute {
                 this.#type = GL_UNSIGNED_INT;
                 break;
             default:
-                throw 'Unsupported array type';
+                throw new Error('Unsupported array type');
         }
     }
     getArray() {
@@ -4082,7 +4082,7 @@ class Uint8BufferAttribute extends BufferAttribute {
     constructor(array, itemSize, wgslName, offset, length) {
         super(null, 1, itemSize, wgslName, getUint8Format(itemSize));
         this.setSource(array);
-        this.setArray(new Uint8Array(array));
+        this.setArray(new Uint8Array(array, offset, length));
     }
 }
 class Uint16BufferAttribute extends BufferAttribute {
@@ -4190,8 +4190,16 @@ class BufferGeometry {
     getIndex() {
         return this.getAttribute('index') ?? null;
     }
-    update(glContext) {
-        throw 'error';
+    update( /*glContext: WebGLAnyRenderingContext*/) {
+        throw new Error('error');
+        /*
+        if (this.dirty) {
+            for (const [name, attribute] of this.attributes) {
+                attribute.update(glContext);
+            }
+            this.dirty = false;
+        }
+        */
     }
     computeVertexNormals() {
         /* TODO
@@ -15674,6 +15682,7 @@ class ExtrudeGeometry extends BufferGeometry {
             options: options
         };
         shapes = Array.isArray(shapes) ? shapes : [shapes];
+        // eslint-disable-next-line @typescript-eslint/no-this-alias
         const scope = this;
         const indicesArray = [];
         const verticesArray = [];
@@ -15697,13 +15706,14 @@ class ExtrudeGeometry extends BufferGeometry {
             const curveSegments = options.curveSegments ?? 12;
             const steps = options.steps ?? 1;
             const depth = options.depth ?? 100;
-            let bevelEnabled = options.bevelEnabled ?? true;
+            const bevelEnabled = options.bevelEnabled ?? true;
             let bevelThickness = options.bevelThickness ?? 6;
             let bevelSize = options.bevelSize ?? bevelThickness - 2;
             let bevelOffset = options.bevelOffset ?? 0;
             let bevelSegments = options.bevelSegments ?? 3;
-            options.extrudePath;
+            //const extrudePath = options.extrudePath;
             const uvgen = options.uvGenerator ?? WorldUVGenerator;
+            //let splineTube, binormal, normal, position2;
             // TODO
             /*
             if (extrudePath) {
@@ -15933,7 +15943,7 @@ class ExtrudeGeometry extends BufferGeometry {
             buildSideFaces();
             /////  Internal functions
             function buildLidFaces() {
-                verticesArray.length / 3;
+                //const start = verticesArray.length / 3;
                 if (bevelEnabled) {
                     let layer = 0; // steps + 1
                     let offset = vlen * layer;
@@ -15966,7 +15976,7 @@ class ExtrudeGeometry extends BufferGeometry {
             }
             // Create faces for the z-sides of the shape
             function buildSideFaces() {
-                verticesArray.length / 3;
+                //const start = verticesArray.length / 3;
                 let layeroffset = 0;
                 sidewalls(contour, layeroffset);
                 layeroffset += contour.length;
@@ -16034,6 +16044,7 @@ class ExtrudeGeometry extends BufferGeometry {
                 addUV(uvs[2]);
                 addUV(uvs[3]);
             }
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             function addIndex(index) {
                 indicesArray.push(indicesArray.length);
             }
@@ -19982,7 +19993,7 @@ class GraphicsClass {
      * @param options
      * @returns
      */
-    static async exportCanvasToVideo(name, options) {
+    static exportCanvasToVideo(name, options) {
         const canvasDefinition = this.#canvases.get(name);
         if (!canvasDefinition) {
             return null;
@@ -78196,7 +78207,8 @@ var compute_fragment_lights = `
 #if defined( RE_IndirectDiffuse )
 	#ifndef SKIP_LIGHT_WARP
 		#ifdef USE_LIGHT_WARP_MAP
-			irradiance *= getLightWarp(saturate(luminance(irradiance)));
+			// TODO: sort out the light warp
+			//irradiance *= getLightWarp(saturate(luminance(irradiance)));
 		#endif
 	#endif
 

@@ -539,7 +539,7 @@ export declare class BufferGeometry implements HasUsers {
     get elementArrayType(): number;
     setIndex(attribute: BufferAttribute): void;
     getIndex(): BufferAttribute | null;
-    update(glContext: WebGLAnyRenderingContext): void;
+    update(): void;
     computeVertexNormals(): void;
     clone(): BufferGeometry;
     addUser(user: ObjectUser): void;
@@ -3043,7 +3043,7 @@ declare class Channel {
                            * @param options
                            * @returns
                            */
-                          static exportCanvasToVideo(name: string, options?: ExportCanvasToVideoOptions): Promise<((filename: string) => void) | null>;
+                          static exportCanvasToVideo(name: string, options?: ExportCanvasToVideoOptions): ((filename: string) => void) | null;
                           static getParameter(param: GLenum): any;
                           static cleanupGLError(): void;
                           static getGLError(context: string): void;
