@@ -14,7 +14,7 @@ export class VpkRepository implements Repository {
 		checkRepositoryName(name);
 		this.#name = name;
 
-		(async (): Promise<void> => {
+		void (async (): Promise<void> => {
 			const error = await this.#vpk.setFiles(files);
 
 			if (error) {

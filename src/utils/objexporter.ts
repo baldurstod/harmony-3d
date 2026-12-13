@@ -49,7 +49,7 @@ export class ObjExporter {
 			/*				let file = await Graphics.savePictureAsFile(`mat_${meshId}.png`);
 						files.add(file);*/
 			const promise = Graphics.savePictureAsFile(`mat_${meshId}.png`);
-			promise.then((file) => files.add(file));
+			void promise.then((file) => files.add(file));
 			promises.push(promise);
 			await promise;
 

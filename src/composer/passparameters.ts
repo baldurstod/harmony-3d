@@ -61,7 +61,7 @@ export function createPassParameterUi(pass: string, param: PassParameter): HTMLE
 									class: 'content',
 									type: 'number',
 									$input: (event: InputEvent) => PassParameterEvents.input(pass, param.name, Number((event.target as HTMLInputElement).value)),
-								}) as HTMLInputElement,
+								}),
 							]
 						}),
 					],
@@ -71,11 +71,11 @@ export function createPassParameterUi(pass: string, param: PassParameter): HTMLE
 			break;
 		case 'enum':
 			const dataListId = getDataListId();
-			let htmlInputDataList: HTMLElement = createElement('datalist', {
+			const htmlInputDataList: HTMLElement = createElement('datalist', {
 				id: dataListId,
-			}) as HTMLDataListElement;
+			});
 
-			let max: number = 0;
+			let max = 0;
 			if (param.options) {
 				for (const name in param.options) {
 					const value = param.options[name]!;
@@ -107,7 +107,7 @@ export function createPassParameterUi(pass: string, param: PassParameter): HTMLE
 
 									$input: (event: InputEvent) => PassParameterEvents.input(pass, param.name, Number((event.target as HTMLInputElement).value)),
 
-								}) as HTMLInputElement,
+								}),
 								htmlInputDataList,
 							],
 						}),
@@ -134,7 +134,7 @@ export function createPassParameterUi(pass: string, param: PassParameter): HTMLE
 									max: param.max ?? 100,
 									step: param.step ?? 1,
 									$input: (event: InputEvent) => PassParameterEvents.input(pass, param.name, Number((event.target as HTMLInputElement).value)),
-								}) as HTMLInputElement,
+								}),
 							],
 						}),
 					],
@@ -146,5 +146,5 @@ export function createPassParameterUi(pass: string, param: PassParameter): HTMLE
 			BugReporter.reportBug('warning', `Missing pass parameter type: ${param.type}`);
 			break;
 	}
-	return (element!?.host) as HTMLElement ?? null;
+	return (element?.host) as HTMLElement ?? null;
 }

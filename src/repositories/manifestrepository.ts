@@ -68,7 +68,7 @@ export class ManifestRepository implements Repository {
 
 		const json = response.root!.toJSON();
 
-		this.#base.overrideFile(name, new File([JSON.stringify(json)], name));
+		void this.#base.overrideFile(name, new File([JSON.stringify(json)], name));
 
 		return null;
 	}
@@ -96,7 +96,7 @@ export class ManifestRepository implements Repository {
 				particlesystemdefinitions: systems,
 			});
 		}
-		this.#base.overrideFile(filename, new File([JSON.stringify({ files: manifestFiles })], filename));
+		void this.#base.overrideFile(filename, new File([JSON.stringify({ files: manifestFiles })], filename));
 
 		return null;
 	}

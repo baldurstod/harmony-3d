@@ -36,7 +36,7 @@ export class Text3D extends Mesh {
 		this.#font = params.font ?? Text3D.defaultFont;
 		this.#style = params.style ?? Text3D.defaultStyle;
 
-		this.#updateGeometry();
+		void this.#updateGeometry();
 		this.rotateX(90 * DEG_TO_RAD);
 
 		this.setParameters(params);
@@ -44,27 +44,27 @@ export class Text3D extends Mesh {
 
 	set text(text: string) {
 		this.#text = text;
-		this.#updateGeometry();
+		void this.#updateGeometry();
 	}
 
 	set size(size: number) {
 		this.#size = size;
-		this.#updateGeometry();
+		void this.#updateGeometry();
 	}
 
 	set depth(depth: number) {
 		this.#depth = depth;
-		this.#updateGeometry();
+		void this.#updateGeometry();
 	}
 
 	set font(font: string) {
 		this.#font = font;
-		this.#updateGeometry();
+		void this.#updateGeometry();
 	}
 
 	set style(style: string) {
 		this.#style = style;
-		this.#updateGeometry();
+		void this.#updateGeometry();
 	}
 
 	async #updateGeometry(): Promise<void> {
@@ -117,7 +117,7 @@ export class Text3D extends Mesh {
 					if (font) {
 						this.#font = font[0]!;
 						this.#style = font[1]!;
-						this.#updateGeometry();
+						void this.#updateGeometry();
 					}
 				}
 			},

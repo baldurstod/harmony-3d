@@ -192,7 +192,7 @@ export class WebRepository implements Repository {
 			if (!response) {
 				// If cache miss, fetch the request
 				response = await customFetch(url);
-				this.#cache.put(url, response.clone());
+				void this.#cache.put(url, response.clone());
 			}
 
 			return response;
@@ -218,7 +218,7 @@ export class WebRepository implements Repository {
 		}
 
 		for (const key of await this.#cache.keys()) {
-			this.#cache.delete(key);
+			void this.#cache.delete(key);
 		}
 	}
 }

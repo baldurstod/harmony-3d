@@ -18,7 +18,7 @@ export class ZipRepository implements Repository {
 		this.#zip = zip;
 		this.#reader = new ZipReader(new BlobReader(zip));
 
-		this.#initEntries();
+		void this.#initEntries();
 	}
 
 	async #initEntries(): Promise<void> {

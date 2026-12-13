@@ -1,6 +1,6 @@
 import { Ace } from 'ace-builds';
 import { loadScript } from 'harmony-browser-utils';
-import { createElement, defineElement, hide, I18n, shadowRootStyle } from 'harmony-ui';
+import { createElement, hide, I18n, shadowRootStyle } from 'harmony-ui';
 import { MyEventTarget } from 'harmony-utils';
 import { TESTING } from '../buildoptions';
 import { ACE_EDITOR_URI } from '../constants';
@@ -51,7 +51,7 @@ export class ShaderEditor extends MyEventTarget implements ViewComponent {
 		}
 
 		this.#shadowRoot = this.htmlElement.attachShadow({ mode: 'closed' });
-		shadowRootStyle(this.#shadowRoot, shaderEditorCSS);
+		void shadowRootStyle(this.#shadowRoot, shaderEditorCSS);
 		I18n.observeElement(this.#shadowRoot);
 
 
@@ -75,7 +75,7 @@ export class ShaderEditor extends MyEventTarget implements ViewComponent {
 							}
 						}
 					}
-				}) as HTMLSelectElement,
+				}),
 				this.#htmlExpandSourceButton = createElement('button', {
 					i18n: '#expand_source',
 					$click: () => {
@@ -93,7 +93,7 @@ export class ShaderEditor extends MyEventTarget implements ViewComponent {
 							}
 						}
 					}
-				}) as HTMLButtonElement,
+				}),
 			],
 		})
 
@@ -109,7 +109,7 @@ export class ShaderEditor extends MyEventTarget implements ViewComponent {
 					Graphics.setDefine('RENDER_MODE', `${n}`);
 				}
 			}
-		}) as HTMLInputElement;
+		});
 
 		const htmlCustomShaderButtons = createElement('div', {
 			parent: this.#shadowRoot,
@@ -138,7 +138,7 @@ export class ShaderEditor extends MyEventTarget implements ViewComponent {
 		if (aceScript == '') {
 			this.#initEditor2(options, c);
 		} else {
-			loadScript(aceScript).then(() => this.#initEditor2(options, c));
+			void loadScript(aceScript).then(() => this.#initEditor2(options, c));
 		}
 		ShaderEventTarget.addEventListener('shaderadded', () => this.#reloadGLSLList());
 		ShaderEventTarget.addEventListener('includeadded', () => this.#reloadGLSLList());
@@ -199,7 +199,7 @@ export class ShaderEditor extends MyEventTarget implements ViewComponent {
 				innerText: shaderName,
 				'data-shader': true,
 				parent: shaderGroup
-			}) as HTMLOptionElement;
+			});
 
 			if (this.#editMode == EDIT_MODE_SHADER && this.getEditorShaderName() == shaderName) {
 				option.selected = true;
@@ -215,7 +215,7 @@ export class ShaderEditor extends MyEventTarget implements ViewComponent {
 				innerHTML: includeName,
 				'data-include': true,
 				parent: includeGroup
-			}) as HTMLOptionElement;
+			});
 
 			if (this.#editMode == EDIT_MODE_INCLUDE && this.getEditorIncludeName() == includeName) {
 				option.selected = true;

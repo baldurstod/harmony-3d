@@ -53,19 +53,19 @@ export class Interaction {
 					hide(this.#htmlColorPicker)
 				},
 			},
-		}) as HTMLHarmonyColorPickerElement;
+		});
 
 		this.#htmlInput = createElement('input', {
 			style: 'pointer-events: all;',
 			list: DATALIST_ID,
 			parent: this.#htmlInner,
 			hidden: true,
-		}) as HTMLInputElement;
+		});
 
 		this.#htmlInputDataList = createElement('datalist', {
 			id: DATALIST_ID,
 			parent: this.#htmlInner,
-		}) as HTMLDataListElement;
+		});
 
 
 		this.#htmlFileSelector = createElement('div', {

@@ -75,7 +75,7 @@ export class MaterialEditor {//TODO: turn into static class
 											events: {
 												change: (event: Event) => this.#setBlending((event.target as HTMLInputElement).checked),
 											}
-										}) as HTMLInputElement,
+										}),
 									]
 								}),
 								createElement('label', {
@@ -88,7 +88,7 @@ export class MaterialEditor {//TODO: turn into static class
 											events: {
 												change: (event: Event) => this.#setAlwaysOnTop((event.target as HTMLInputElement).checked),
 											}
-										}) as HTMLInputElement,
+										}),
 									]
 								}),
 								createElement('label', {
@@ -101,7 +101,7 @@ export class MaterialEditor {//TODO: turn into static class
 											events: {
 												change: (event: Event) => this.#setAlwaysBehind((event.target as HTMLInputElement).checked),
 											}
-										}) as HTMLInputElement,
+										}),
 									]
 								}),
 							]
@@ -128,7 +128,7 @@ export class MaterialEditor {//TODO: turn into static class
 						events: {
 							change: (event: Event) => this.#changeBlendingFactor(i, (event.target as HTMLSelectElement).value),
 						},
-					}) as HTMLSelectElement,
+					}),
 				],
 			});
 
@@ -140,7 +140,7 @@ export class MaterialEditor {//TODO: turn into static class
 							parent: this.#htmlBlendSelects[i],
 							innerText: value,
 							value: value,
-						}) as HTMLOptionElement);
+						}));
 					}
 				}
 			} else {
@@ -151,7 +151,7 @@ export class MaterialEditor {//TODO: turn into static class
 							parent: this.#htmlBlendSelects[i],
 							innerText: value,
 							value: value,
-						}) as HTMLOptionElement);
+						}));
 					}
 				}
 			}

@@ -11,7 +11,7 @@ import { EntityObserver, EntityObserverEventType, EntityObserverPropertyChangedE
 import { NoParentRotation } from '../entities/export';
 import { KeepOnlyLastChild } from '../entities/keeponlylastchild';
 import { Graphics } from '../graphics/graphics2';
-import { GraphicPickEvent, GraphicsEvent, GraphicsEvents } from '../graphics/graphicsevents';
+import { GraphicPickEvent, GraphicsEvents } from '../graphics/graphicsevents';
 import { HasMaterial } from '../interfaces/hasmaterial';
 import { AmbientLight } from '../lights/ambientlight';
 import { PointLight } from '../lights/pointlight';
@@ -255,13 +255,13 @@ export class SceneExplorer {
 							],
 						}),
 					],
-				}) as HTMLHarmonyAccordionElement,
+				}),
 			],
 		});
 		I18n.observeElement(this.#shadowRoot);
 
 		defineHarmonyMenu();
-		this.#htmlContextMenu = createElement('harmony-menu') as HTMLHarmonyMenuElement;
+		this.#htmlContextMenu = createElement('harmony-menu');
 
 		this.#initHtmlHeader();
 		this.#initHtmlProperties();
@@ -274,10 +274,10 @@ export class SceneExplorer {
 	#initHtmlHeader(): void {
 		this.#htmlNameFilter = createElement('input', {
 			parent: this.#htmlHeader,
-		}) as HTMLInputElement;
+		});
 		this.#htmlTypeFilter = createElement('select', {
 			parent: this.#htmlHeader,
-		}) as HTMLSelectElement;
+		});
 
 		let htmlManipulator: HTMLInputElement;
 		createElement('span', {
@@ -291,7 +291,7 @@ export class SceneExplorer {
 							events: {
 								change: (event: Event) => this.#manipulator.setVisible((event.target as HTMLInputElement).checked),
 							},
-						}) as HTMLInputElement,
+						}),
 						createElement('span', { i18n: '#display_manipulator', }),
 					],
 				}),
@@ -772,9 +772,9 @@ function initEntitySubmenu(): void {
 }
 
 Entity.editMaterial = function (entity: Entity): void {
-	let material: Material ;
+	let material: Material;
 	if ((entity as unknown as HasMaterial).hasMaterial) {
-		material =  (entity as unknown as HasMaterial).getMaterial();
+		material = (entity as unknown as HasMaterial).getMaterial();
 	}
 
 	if (!material!) {

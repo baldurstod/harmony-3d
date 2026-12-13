@@ -42,7 +42,7 @@ export class BV {
 		this.fi = [-1, -1];
 	}
 
-	public subdivide(faces: Face[], AABBs: BV[]) {
+	public subdivide(faces: Face[], AABBs: BV[]): void {
 		if (faces.length <= this.fi.length) {
 			for (let i = 0; i < faces.length; i++) {
 				this.fi[i] = faces[i]!.fi;
@@ -62,7 +62,7 @@ export class BV {
 		}
 	}
 
-	private splitAcross(axis: Axis, faces: Face[], AABBs: BV[]) {
+	private splitAcross(axis: Axis, faces: Face[], AABBs: BV[]): void {
 		const sorted = [...faces].sort((faceA, faceB) => {
 			const a0 = faceA.p0[axis];
 			const a1 = faceA.p1[axis];

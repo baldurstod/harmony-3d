@@ -13,5 +13,6 @@ export function getOperation(name: string, editor: NodeImageEditor, params?: any
 		console.warn('Unknown operation : ' + name);
 		return null;
 	}
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-call
 	return new (ope as any)(editor, params);
 }

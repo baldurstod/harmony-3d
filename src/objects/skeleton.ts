@@ -211,7 +211,7 @@ export class Skeleton extends Entity {
 		const entity = new Skeleton({ name: json.name as string });
 		let loadedPromiseResolve: (value: any) => void;
 		entity.loadedPromise = new Promise((resolve) => loadedPromiseResolve = resolve);
-		loadedPromise.then(() => {
+		void loadedPromise.then(() => {
 			const jBones = json.bones as string[];
 			if (jBones) {
 				for (let i = 0; i < jBones.length; ++i) {

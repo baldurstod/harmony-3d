@@ -102,7 +102,7 @@ export class SceneExplorerEntity extends HTMLElement {
 								// eslint-disable-next-line @typescript-eslint/no-misused-promises
 								change: (event: Event) => this.#displayAnimations((event.target as HTMLHarmonyToggleButtonElement).state),
 							}
-						}) as HTMLHarmonyToggleButtonElement,
+						}),
 						this.#htmlLoopedButton = createElement('harmony-toggle-button', {
 							hidden: true,
 							childs: [
@@ -118,7 +118,7 @@ export class SceneExplorerEntity extends HTMLElement {
 							events: {
 								change: (event: Event) => (this.#entity as unknown as Loopable)?.setLooping((event.target as HTMLHarmonyToggleButtonElement).state),
 							}
-						}) as HTMLHarmonyToggleButtonElement,
+						}),
 						this.#htmlLockedButton = createElement('harmony-toggle-button', {
 							hidden: true,
 							childs: [
@@ -138,7 +138,7 @@ export class SceneExplorerEntity extends HTMLElement {
 									}
 								},
 							}
-						}) as HTMLHarmonyToggleButtonElement,
+						}),
 						this.#htmlReset = createElement('div', {
 							hidden: true,
 							class: 'scene-explorer-entity-button-reset',
@@ -534,7 +534,7 @@ export class SceneExplorerEntity extends HTMLElement {
 		this.#htmlInputDataList = createElement('datalist', {
 			id: dataListId,
 			parent: this.#htmlAnimations,
-		}) as HTMLDataListElement;
+		});
 	}
 
 	#setAnimName(id: number, name: string): void {
@@ -543,7 +543,7 @@ export class SceneExplorerEntity extends HTMLElement {
 		}
 
 		(this.#entity as unknown as Animated).playAnimation(name);
-		(this.#entity as unknown as Animated).setAnimation(id, name, 1);//TODO: weight
+		void (this.#entity as unknown as Animated).setAnimation(id, name, 1);//TODO: weight
 	}
 
 	setIndentation(indentation: number): void {

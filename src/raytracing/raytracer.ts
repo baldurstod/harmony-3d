@@ -3,7 +3,7 @@ import { FpsCounter } from 'harmony-utils';
 import { Camera } from '../cameras/camera';
 import { InstancedBufferGeometry } from '../geometry/instancedbuffergeometry';
 import { Graphics } from '../graphics/graphics2';
-import { GraphicsEvents, GraphicTickEvent } from '../graphics/graphicsevents';
+import { GraphicsEvents } from '../graphics/graphicsevents';
 import { WebGPUInternal } from '../graphics/webgpuinternal';
 import { BlendingMode } from '../materials/constants';
 import { ShaderMaterial } from '../materials/shadermaterial';
@@ -29,13 +29,13 @@ const COMPUTE_WORKGROUP_SIZE_X = 16;
 const COMPUTE_WORKGROUP_SIZE_Y = 16;
 
 const COUNTERS = 12;
-const UINT_COUNTERS = 6;
+//const UINT_COUNTERS = 6;
 const COUNTERS_SIZE = COUNTERS * 4;
 
 export class Raytracer {
 	#frameId = 0;
 	#running = false;
-	#tick = (event: Event) => this.#raytrace(event as CustomEvent<GraphicTickEvent>);
+	#tick = (/*event: Event*/): void => this.#raytrace(/*event as CustomEvent<GraphicTickEvent>*/);
 	#width = 0;
 	#height = 0;
 	#material = new ShaderMaterial({
@@ -110,7 +110,7 @@ export class Raytracer {
 		this.#material.setDefine('OUTPUT_FORMAT', 'rgba8unorm'/*WebGPUInternal.format*/);
 	}
 
-	async reset(camera: Camera | undefined = this.#camera): Promise<void> {
+	reset(camera: Camera | undefined = this.#camera): void {
 		if (!camera) {
 			return;
 		}
@@ -143,7 +143,7 @@ export class Raytracer {
 		this.#newInstanceCount = nodesUsed * 12;
 		this.#setInstanceCount();
 
-		this.#configureCamera(camera, width, height);
+		void this.#configureCamera(camera, width, height);
 		this.#prepassDone = false;
 
 		this.#material.setStorage('faces', {
@@ -223,7 +223,7 @@ export class Raytracer {
 		rtCanvas?.getLayout('default')?.views.get('all')?.scene?.addChild(this.#debugBvhMesh);
 	}
 
-	async #configureCamera(camera: Camera, width: number, height: number): Promise<void> {
+	#configureCamera(camera: Camera, width: number, height: number): void {
 		const lookFrom = camera.getWorldPosition();
 		const cameraQuat = camera.getWorldOrientation();
 
@@ -270,7 +270,7 @@ export class Raytracer {
 		});
 	}
 
-	#raytrace(event: CustomEvent<GraphicTickEvent>): void {
+	#raytrace(/*event: CustomEvent<GraphicTickEvent>*/): void {
 		if (!this.#running) {
 			return;
 		}
@@ -285,7 +285,7 @@ export class Raytracer {
 					height: 1,
 					// TODO: fix that: we can hit the limit of 65536 workgroup * 256 workgroup size
 					// if we have more than 16M triangles
-					workgroupCountX: Math.ceil(this.#facesCount! / 256),
+					workgroupCountX: Math.ceil(this.#facesCount / 256),
 				},
 			);
 			this.#prepassDone = true;
@@ -311,8 +311,8 @@ export class Raytracer {
 			{
 				width: this.#width,
 				height: this.#height,
-				workgroupCountX: Math.ceil(this.#width! / COMPUTE_WORKGROUP_SIZE_X),
-				workgroupCountY: Math.ceil(this.#height! / COMPUTE_WORKGROUP_SIZE_Y),
+				workgroupCountX: Math.ceil(this.#width / COMPUTE_WORKGROUP_SIZE_X),
+				workgroupCountY: Math.ceil(this.#height / COMPUTE_WORKGROUP_SIZE_Y),
 			},
 			(commandEncoder: GPUCommandEncoder) => {
 				const outputBuffer = this.#material.getStorage('counters')?.buffer;
@@ -326,7 +326,7 @@ export class Raytracer {
 			},
 		);
 
-		(async (): Promise<void> => {
+		void (async (): Promise<void> => {
 			await rayCountCopyBuffer.mapAsync(
 				GPUMapMode.READ,
 				0, // Offset
@@ -403,10 +403,10 @@ export class Raytracer {
 }
 
 function computeCamera(perspectiveCamera: Camera, width: number, height: number): RtCamera {
-	let lensRadius = 0.5 * perspectiveCamera.aperture;
-	let aspect = width / height;
-	let halfHeight = perspectiveCamera.focus * perspectiveCamera.getTanHalfVerticalFov();
-	let halfWidth = aspect * halfHeight;
+	const lensRadius = 0.5 * perspectiveCamera.aperture;
+	const aspect = width / height;
+	const halfHeight = perspectiveCamera.focus * perspectiveCamera.getTanHalfVerticalFov();
+	const halfWidth = aspect * halfHeight;
 
 	const forwardVector = perspectiveCamera.getViewDirection();
 

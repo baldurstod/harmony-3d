@@ -29,17 +29,17 @@ export class Ray {
 		}
 	}
 
-	set(origin: vec3, direction: vec3) {
+	set(origin: vec3, direction: vec3): void {
 		vec3.copy(this.origin, origin);
 		vec3.copy(this.direction, direction);
 	}
 
-	copy(other: Ray) {
+	copy(other: Ray): void {
 		vec3.copy(this.origin, other.origin);
 		vec3.copy(this.direction, other.direction);
 	}
 
-	copyTransform(other: Ray, worldMatrix: mat4) {
+	copyTransform(other: Ray, worldMatrix: mat4): void {
 		mat4.invert(m, worldMatrix);
 		vec3.transformMat4(this.origin, other.origin, m);
 
@@ -51,19 +51,19 @@ export class Ray {
 		this.direction[2] = m[2] * x + m[6] * y + m[10] * z;
 	}
 
-	setOrigin(origin: vec3) {
+	setOrigin(origin: vec3): void {
 		vec3.copy(this.origin, origin);
 	}
 
-	setDirection(direction: vec3) {
+	setDirection(direction: vec3): void {
 		vec3.copy(this.direction, direction);
 	}
 
-	positionAt(distance: number, position: vec3) {
+	positionAt(distance: number, position: vec3): void {
 		vec3.scaleAndAdd(position, this.origin, this.direction, distance);
 	}
 
-	intersectTriangle(v0: vec3, v1: vec3, v2: vec3, intersectionPoint: vec3) {
+	intersectTriangle(v0: vec3, v1: vec3, v2: vec3, intersectionPoint: vec3): boolean {
 		//Möller-Trumbore intersection algorithm
 		vec3.sub(edge1, v1, v0);
 		vec3.sub(edge2, v2, v0);
@@ -94,7 +94,7 @@ export class Ray {
 		}
 	}
 
-	intersectSphere(position: vec3, radius: number, scale: vec3, intersectionPoint1: vec3, intersectionPoint2: vec3) {
+	intersectSphere(position: vec3, radius: number, scale: vec3, intersectionPoint1: vec3, intersectionPoint2: vec3): boolean {
 		vec3.sub(h, this.origin, position);
 		vec3.div(h, h, scale);
 		vec3.div(h2, this.direction, scale);
@@ -124,7 +124,7 @@ export class Ray {
 	}
 
 
-	distanceSqToSegment(v0: vec3, v1: vec3, optionalPointOnRay: vec3, optionalPointOnSegment: vec3) {
+	distanceSqToSegment(v0: vec3, v1: vec3, optionalPointOnRay: vec3, optionalPointOnSegment: vec3): number {
 
 		// from https://github.com/pmjoniak/GeometricTools/blob/master/GTEngine/Include/Mathematics/GteDistRaySegment.h
 		// It returns the min distance between the ray and the segment
@@ -255,7 +255,7 @@ export class Ray {
 
 	}
 
-	createIntersection(position: vec3, normal: vec3 | null, uv: vec2 | null, entity: Entity, distanceFromRay: number) {
+	createIntersection(position: vec3, normal: vec3 | null, uv: vec2 | null, entity: Entity, distanceFromRay: number): Intersection {
 		return new Intersection(position, normal, uv, vec3.distance(this.origin, position), entity, distanceFromRay);
 	}
 }

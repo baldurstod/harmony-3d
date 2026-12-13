@@ -2,7 +2,7 @@ import { mat3, quat, vec3 } from 'gl-matrix';
 import { createElement, createElementNS, createShadowRoot, svgNamespace } from 'harmony-ui';
 import { OrbitControl } from '../controls/orbitcontrol';
 import orbitGizmoCSS from '../css/orbitgizmo.css';
-import { GraphicsEvent, GraphicsEvents } from '../graphics/graphicsevents';
+import { GraphicsEvents } from '../graphics/graphicsevents';
 
 const axis = ['X', '-X', 'Y', '-Y', 'Z', '-Z',];
 //const classes = ['right', 'left', 'back', 'front', 'top', 'bottom'];

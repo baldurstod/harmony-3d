@@ -1,7 +1,6 @@
 import { vec3 } from 'gl-matrix';
 import { JSONObject } from 'harmony-types';
 import { createElement, HarmonyMenuItemsDict } from 'harmony-ui';
-import { Camera } from '../cameras/camera';
 import { registerEntity } from '../entities/entities';
 import { Entity, EntityParameters } from '../entities/entity';
 import { FontManager } from '../managers/fontmanager';
@@ -9,7 +8,6 @@ import { BlendingMode, RenderFace } from '../materials/constants';
 import { Material } from '../materials/material';
 import { MeshBasicMaterial } from '../materials/meshbasicmaterial';
 import { Plane } from '../primitives/plane';
-import { Scene } from '../scenes/scene';
 import { Texture } from '../textures/texture';
 import { TextureManager } from '../textures/texturemanager';
 import { Interaction } from '../utils/interaction';
@@ -42,21 +40,21 @@ export class Text2D extends Entity {
 
 	setText(text?: string): void {
 		this.#text = text;
-		this.#updateText();
+		void this.#updateText();
 	}
 
 	setSize(size?: number): void {
 		this.#size = size;
-		this.#updateText();
+		void this.#updateText();
 	}
 
 	setFont(font?: string): void {
 		this.#font = font;
-		this.#updateText();
+		void this.#updateText();
 	}
 
 	async #updateText(): Promise<void> {
-		const canvas = createElement('canvas') as HTMLCanvasElement;
+		const canvas = createElement('canvas');
 		const context = canvas.getContext('2d');
 		if (!context) {
 			return;
@@ -104,7 +102,7 @@ export class Text2D extends Entity {
 		this.#material.setDefine('textHeight', String(textHeight));
 	}
 
-	override update(scene: Scene, camera: Camera/*, delta: number*/): void {
+	override update(/*scene: Scene, camera: Camera/*, delta: number*/): void {
 		this.getWorldPosition(this.#pos);
 		this.#material.setUniformValue('uPosition', this.#pos);
 	}

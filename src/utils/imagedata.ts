@@ -1,7 +1,7 @@
 import { createElement } from 'harmony-ui';
 
 export function imageDataToImage(imagedata: ImageData, image = new Image()): HTMLImageElement {
-	const canvas = createElement('canvas', { width: imagedata.width, height: imagedata.height }) as HTMLCanvasElement;
+	const canvas = createElement('canvas', { width: imagedata.width, height: imagedata.height });
 	const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 	canvas.width = imagedata.width;
 	canvas.height = imagedata.height;

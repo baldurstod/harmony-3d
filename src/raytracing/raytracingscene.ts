@@ -1,4 +1,4 @@
-import { quat, vec3, vec4 } from 'gl-matrix';
+import { vec3, vec4 } from 'gl-matrix';
 import { float32, uint32 } from 'harmony-types';
 import { EngineEntityAttributes } from '../entities/entity';
 import { AmbientLight } from '../lights/ambientlight';
@@ -75,6 +75,7 @@ type RayTracingContext = {
 	textureDescriptors: Map<Texture, RtTextureDescriptor>;
 }
 
+/*
 interface Model {
 	name: string;
 	vertices: { x: number; y: number; z: number }[];
@@ -88,6 +89,7 @@ interface Model {
 		}[];
 	}[];
 }
+*/
 
 interface ParsedModel {
 	faces: Face[];
@@ -113,7 +115,7 @@ export async function sceneToRtScene(scene: Scene): Promise<RayTracingScene> {
 
 			const material = (entity as Mesh).getMaterial();
 			if (!materials.has(material)) {
-				let rtMaterials = material.getRaytracingMaterial(materialIndex++);
+				const rtMaterials = material.getRaytracingMaterial(materialIndex++);
 				materials.set(material, rtMaterials);
 			}
 		} else if ((entity as Light).isLight) {
@@ -284,7 +286,7 @@ async function loadModels(context: RayTracingContext, meshes: Mesh[], sceneMater
 		// Prepare materials buffer
 		{
 			context.MATERIALS_COUNT = sceneMaterials.size + 2;
-			const numFloatsPerMaterial = 8;
+			//const numFloatsPerMaterial = 8;
 
 			// Add a material for lights
 			const textures: RtTextureDescriptors = [emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture];
@@ -410,7 +412,7 @@ async function loadModels(context: RayTracingContext, meshes: Mesh[], sceneMater
 	const lightsUint32 = new Uint32Array(v2_lights.buffer);
 
 	const tmpV = vec3.create();
-	const tmpQ = quat.create();
+	//const tmpQ = quat.create();
 	for (let i = 0; i < lights.length; i++) {
 		const light = lights[i]!;
 
@@ -507,8 +509,11 @@ function parseModel(meshes: Mesh[], materials: Map<Material, RaytracingMaterial 
 				bta1 = new Float32Array(vertexBitangent.buffer, i1 * 4 * 3, 3);
 				bta2 = new Float32Array(vertexBitangent.buffer, i2 * 4 * 3, 3);
 			} else {
+				// eslint-disable-next-line @typescript-eslint/no-unused-vars
 				bta0 = vec3.create();
+				// eslint-disable-next-line @typescript-eslint/no-unused-vars
 				bta1 = vec3.create();
+				// eslint-disable-next-line @typescript-eslint/no-unused-vars
 				bta2 = vec3.create();
 			}
 
@@ -679,7 +684,7 @@ class Aabb {
 		return tmp[0] * tmp[1] + tmp[1] * tmp[2] + tmp[2] * tmp[0];
 	}
 
-	reset() {
+	reset(): void {
 		vec3.set(this.bmin, Infinity, Infinity, Infinity);
 		vec3.set(this.bmax, -Infinity, -Infinity, - Infinity);
 	}
@@ -721,7 +726,8 @@ function buildBVH_v2(meshes: Mesh[], materials: Map<Material, RaytracingMaterial
 	const rootNode = new BVHNode();
 	bvhNodes[rootNodeIdx] = rootNode;
 	bvhNodes[rootNodeIdx + 1] = new BVHNode();
-	rootNode.leftFirst = 0, rootNode.triCount = triCount;
+	rootNode.leftFirst = 0;
+	rootNode.triCount = triCount;
 
 	// Prepare arrays for findBestSplitPlane
 	const bin: Bin[] = new Array(BINS);
@@ -831,6 +837,7 @@ function subdivide(nodeIdx: number, context: Context_V2): void {
 	subdivide(rightChildIdx, context);
 }
 
+/*
 function subdivide_removeme(nodeIdx: number, context: Context_V2): void {
 	// terminate recursion
 	const bvhNodes = context.bvhNodes;
@@ -846,7 +853,9 @@ function subdivide_removeme(nodeIdx: number, context: Context_V2): void {
 			const candidatePos = triangle.centroid[axis]!;
 			const cost = evaluateSAH(node, axis as 0 | 1 | 2, candidatePos, context);
 			if (cost < bestCost) {
-				bestPos = candidatePos, bestAxis = axis, bestCost = cost;
+				bestPos = candidatePos;
+				bestAxis = axis;
+				bestCost = cost;
 			}
 		}
 	}
@@ -897,10 +906,11 @@ function subdivide_removeme(nodeIdx: number, context: Context_V2): void {
 	subdivide(leftChildIdx, context);
 	subdivide(rightChildIdx, context);
 }
+*/
 
 class Bin {
 	readonly bounds: Aabb = new Aabb();
-	triCount: number = 0;
+	triCount = 0;
 
 	reset(): void {
 		this.bounds.reset();
@@ -914,7 +924,7 @@ function findBestSplitPlane(node: BVHNode, context: Context_V2): [number, number
 	const triIdx = context.triIdx;
 	const tris = context.tris;
 
-	let axis: 0 | 1 | 2 = 0, splitPos: number = 0;
+	let axis: 0 | 1 | 2 = 0, splitPos = 0;
 
 	let bestCost = Infinity;
 	for (let a = 0; a < 3; a++) {
@@ -949,10 +959,10 @@ function findBestSplitPlane(node: BVHNode, context: Context_V2): [number, number
 		const rightCount = context.rightCount;//new Array(BINS - 1);
 
 		for (let i = 0; i < BINS - 1; i++) {
-			leftArea[i]! = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
-			rightArea[i]! = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
-			leftCount[i]! = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
-			rightCount[i]! = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
+			leftArea[i] = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
+			rightArea[i] = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
+			leftCount[i] = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
+			rightCount[i] = 0;//.reset();// = { bounds: new Aabb(), triCount: 0 };
 		}
 
 		const leftBox = new Aabb(), rightBox = new Aabb();
@@ -973,7 +983,9 @@ function findBestSplitPlane(node: BVHNode, context: Context_V2): [number, number
 		for (let i = 0; i < BINS - 1; i++) {
 			const planeCost = leftCount[i]! * leftArea[i]! + rightCount[i]! * rightArea[i]!;
 			if (planeCost < bestCost) {
-				axis = a as 0 | 1 | 2, splitPos = boundsMin + scale * (i + 1), bestCost = planeCost;
+				axis = a as 0 | 1 | 2;
+				splitPos = boundsMin + scale * (i + 1);
+				bestCost = planeCost;
 			}
 		}
 	}
@@ -984,7 +996,8 @@ function calculateNodeCost(node: BVHNode): number {
 	return node.triCount * node.area();
 }
 
-function evaluateSAH(node: BVHNode, axis: 0 | 1 | 2, pos: number, context: Context_V2): number {
+/*
+function evaluateSAH_removeme(node: BVHNode, axis: 0 | 1 | 2, pos: number, context: Context_V2): number {
 	const triIdx = context.triIdx;
 	const tris = context.tris;
 	// determine triangle counts and bounds for this split candidate
@@ -1008,6 +1021,7 @@ function evaluateSAH(node: BVHNode, axis: 0 | 1 | 2, pos: number, context: Conte
 	const cost = leftCount * leftBox.area() + rightCount * rightBox.area();
 	return cost > 0 ? cost : Infinity;
 }
+*/
 
 function createTris(meshes: Mesh[], materials: Map<Material, RaytracingMaterial | null>): Tri[] {
 	const p1p0Diff = vec3.create();

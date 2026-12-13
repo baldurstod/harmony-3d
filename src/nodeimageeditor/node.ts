@@ -107,11 +107,7 @@ export abstract class Node extends MyEventTarget<NodeEventType, CustomEvent<Node
 		return this.outputs.get(outputId);
 	}
 
-	/* eslint-disable @typescript-eslint/no-unused-vars */
-	/* eslint-disable @typescript-eslint/require-await */
 	abstract operate(context: NodeContext): Promise<void>;
-	/* eslint-enable @typescript-eslint/no-unused-vars */
-	/* eslint-enable @typescript-eslint/require-await */
 
 	addParam(param: NodeParam): void {
 		this.params.set(param.name, param);
@@ -212,7 +208,7 @@ export abstract class Node extends MyEventTarget<NodeEventType, CustomEvent<Node
 			}
 		}
 		if (this.autoRedraw) {
-			this.redraw(context);
+			void this.redraw(context);
 		}
 	}
 
@@ -342,7 +338,7 @@ export abstract class Node extends MyEventTarget<NodeEventType, CustomEvent<Node
 
 		const image = this.previewPic;
 
-		const canvas = createElement('canvas', { width: image.width, height: image.height }) as HTMLCanvasElement;
+		const canvas = createElement('canvas', { width: image.width, height: image.height });
 		const ctx = canvas.getContext('2d');
 		if (!ctx) {
 			return;

@@ -205,7 +205,7 @@ export class WebGPURenderer implements Renderer {
 		}
 
 		if (pickPromises.length) {
-			Promise.allSettled(pickPromises).then(async () => {
+			void Promise.allSettled(pickPromises).then(async () => {
 				let min = Infinity;
 				let closest: Mesh | null = null;
 				for (const pickPromise of pickPromises) {
@@ -534,7 +534,7 @@ export class WebGPURenderer implements Renderer {
 
 		if (stagingBuffer!) {
 			const promise = new Promise<[Mesh, number] | null>((resolve) => {
-				stagingBuffer.mapAsync(
+				void stagingBuffer.mapAsync(
 					GPUMapMode.READ,
 					0, // Offset
 					pickBufferSize,
@@ -692,14 +692,14 @@ export class WebGPURenderer implements Renderer {
 			label: shaderName,
 		});
 
-		WebGPUInternal.device.popErrorScope().then(error => {
+		void WebGPUInternal.device.popErrorScope().then(error => {
 			if (error) {
 				const m = 'Compile error in ' + shaderName + '. Reason : ' + error.message;
 				console.warn(m, shaderSource.getCompileSourceLineNumber(source), m);
 			}
 		});
 
-		module.getCompilationInfo().then(shaderInfo => shaderSource.setCompilationInfo(shaderInfo, definesSnapshot));
+		void module.getCompilationInfo().then(shaderInfo => shaderSource.setCompilationInfo(shaderInfo, definesSnapshot));
 
 		// Schedule the execution to validate the shader
 		WebGPUInternal.device.queue.submit([]);
