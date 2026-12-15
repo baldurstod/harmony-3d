@@ -399,8 +399,13 @@ function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exporte
 	if (!exportedClusters.has(bone)) {
 
 		const fbxCluster = fbxManager.createObject('FBXCluster', bone.name) as FBXCluster;
-		fbxCluster.transformMatrix = bone.poseToBone;
-		fbxCluster.transformLinkMatrix = mat4.invert(tempMat4, bone.poseToBone);
+		if ((boneParent as Skeleton).isSkeleton) {
+			fbxCluster.transformMatrix = boneParentSkeletonBone?.poseToBone ?? bone.poseToBone;
+			fbxCluster.transformLinkMatrix = mat4.invert(tempMat4, boneParentSkeletonBone?.poseToBone ?? bone.poseToBone);
+		} else {
+			fbxCluster.transformMatrix = bone.poseToBone;
+			fbxCluster.transformLinkMatrix = mat4.invert(tempMat4, bone.poseToBone);
+		}
 		fbxCluster.link = fbxBone;
 
 		const boneIndices = boneDatas.bi.get(bone.boneId);
