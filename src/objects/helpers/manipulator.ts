@@ -15,7 +15,6 @@ import { Cone } from '../../primitives/cone';
 import { Cylinder } from '../../primitives/cylinder';
 import { Plane } from '../../primitives/plane';
 import { Sphere } from '../../primitives/sphere';
-import { Scene } from '../../scenes/scene';
 
 const ARROW_RADIUS = 0.1;
 const ARROW_LENGTH = 5;

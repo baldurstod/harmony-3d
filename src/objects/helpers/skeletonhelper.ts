@@ -1,7 +1,7 @@
 import { quat, vec3 } from 'gl-matrix';
 import { Entity, EntityParameters } from '../../entities/entity';
 import { Graphics } from '../../graphics/graphics2';
-import { GraphicMouseEventData, GraphicsEvent, GraphicsEvents } from '../../graphics/graphicsevents';
+import { GraphicMouseEventData, GraphicsEvents } from '../../graphics/graphicsevents';
 import { HasSkeleton } from '../../interfaces/hasskeleton';
 import { LineMaterial } from '../../materials/linematerial';
 import { MeshBasicMaterial } from '../../materials/meshbasicmaterial';
@@ -180,10 +180,10 @@ export class SkeletonHelper extends Entity {
 		});
 
 		GraphicsEvents.addEventListener('mousemove', (event) => {
-			this.#mouseMoved(event as CustomEvent<GraphicMouseEventData>);
+			this.#mouseMoved(event);
 		});
 		GraphicsEvents.addEventListener('mouseup', (event) => {
-			this.#mouseUp(event as CustomEvent<GraphicMouseEventData>);
+			this.#mouseUp(event);
 		});
 	}
 

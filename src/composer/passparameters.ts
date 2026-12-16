@@ -144,7 +144,7 @@ export function createPassParameterUi(pass: string, param: PassParameter): HTMLE
 			break;
 		default:
 			BugReporter.reportBug('warning', `Missing pass parameter type: ${param.type}`);
-			break;
+			return null;
 	}
 	return (element?.host) as HTMLElement ?? null;
 }
