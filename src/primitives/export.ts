@@ -1,9 +1,10 @@
-export  * from './geometries/beambuffergeometry';
+export { Arrow } from './arrow';
 export { Box } from './box';
 export { Circle } from './circle';
 export { Cone } from './cone';
 export { Cylinder } from './cylinder';
 export { FullScreenQuad } from './fullscreenquad';
+export * from './geometries/beambuffergeometry';
 export { Line } from './line';
 export { LineSegments } from './linesegments';
 export { Metaball } from './metaball';

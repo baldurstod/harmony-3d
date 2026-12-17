@@ -31,6 +31,21 @@ export class Cone extends Mesh {
 		this.#updateGeometry();
 	}
 
+	setHeight(height: number): void {
+		this.#height = height;
+		this.#updateGeometry();
+	}
+
+	setRadius(radius: number): void {
+		this.#radius = radius;
+		this.#updateGeometry();
+	}
+
+	setSegments(segments: number): void {
+		this.#segments = segments;
+		this.#updateGeometry();
+	}
+
 	#updateGeometry(): void {
 		(this.getGeometry() as ConeBufferGeometry).updateGeometry(this.#radius, this.#height, this.#segments, this.#hasCap);
 	}
@@ -38,8 +53,9 @@ export class Cone extends Mesh {
 	override buildContextMenu(): HarmonyMenuItemsDict {
 		return Object.assign(super.buildContextMenu(), {
 			Cone_1: null,
-			radius: { i18n: '#radius', f: () => { const radius = prompt('Radius', String(this.#radius)); if (radius) { this.#radius = Number(radius); this.#updateGeometry(); } } },
-			height: { i18n: '#height', f: () => { const height = prompt('Height', String(this.#height)); if (height) { this.#height = Number(height); this.#updateGeometry(); } } },
+			radius: { i18n: '#radius', f: () => { const radius = prompt('Radius', String(this.#radius)); if (radius) { this.setRadius(Number(radius)) } } },
+			height: { i18n: '#height', f: () => { const height = prompt('Height', String(this.#height)); if (height) { this.setHeight(Number(height)) } } },
+			segments: { i18n: '#segments', f: () => { const segments = prompt('Segments', String(this.#segments)); if (segments) { this.setSegments(Number(segments)) } } },
 		});
 	}
 

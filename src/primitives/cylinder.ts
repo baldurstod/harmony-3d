@@ -44,6 +44,11 @@ export class Cylinder extends Mesh {
 		this.#updateGeometry();
 	}
 
+	setSegments(segments: number): void {
+		this.#segments = segments;
+		this.#updateGeometry();
+	}
+
 	#updateGeometry(): void {
 		(this.getGeometry() as CylinderBufferGeometry).updateGeometry(this.#radius, this.#height, this.#segments, this.#hasCap);
 	}
@@ -51,9 +56,9 @@ export class Cylinder extends Mesh {
 	override buildContextMenu(): HarmonyMenuItemsDict {
 		return Object.assign(super.buildContextMenu(), {
 			Cylinder_1: null,
-			radius: { i18n: '#radius', f: () => { const radius = prompt('Radius', String(this.#radius)); if (radius) { this.#radius = Number(radius); this.#updateGeometry(); } } },
-			height: { i18n: '#height', f: () => { const height = prompt('Height', String(this.#height)); if (height) { this.#height = Number(height); this.#updateGeometry(); } } },
-			segments: { i18n: '#segments', f: () => { const segments = prompt('Segments', String(this.#segments)); if (segments) { this.#segments = Number(segments); this.#updateGeometry(); } } },
+			radius: { i18n: '#radius', f: () => { const radius = prompt('Radius', String(this.#radius)); if (radius) { this.setRadius(Number(radius)) } } },
+			height: { i18n: '#height', f: () => { const height = prompt('Height', String(this.#height)); if (height) { this.setHeight(Number(height)) } } },
+			segments: { i18n: '#segments', f: () => { const segments = prompt('Segments', String(this.#segments)); if (segments) { this.setSegments(Number(segments)) } } },
 			hasCap: { i18n: '#has_caps', f: () => { const hasCap = prompt('Has Caps', String(this.#hasCap)); if (hasCap) { this.#hasCap = (Number(hasCap) == 1); this.#updateGeometry(); } } },
 		});
 	}
