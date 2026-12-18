@@ -476,7 +476,7 @@ export class SceneExplorer {
 		this.#htmlScale = createElement('div', { class: 'scene-explorer-entity-scale' });
 		const htmlWorldPosLabel = createElement('label', { i18n: '#world_position' });
 		this.#htmlWorldPos = createElement('div', { class: 'scene-explorer-entity-world-pos' });
-		const htmlWorldQuatLabel = createElement('label', { i18n: '#world_quaternion' });
+		const htmlWorldQuatLabel = createElement('label', { i18n: '#global_quaternion' });
 		this.#htmlWorldQuat = createElement('div', { class: 'scene-explorer-entity-world-quat' });
 		const htmlWorldScaleLabel = createElement('label', { i18n: '#world_scale' });
 		this.#htmlWorldScale = createElement('div', { class: 'scene-explorer-entity-world-scale' });

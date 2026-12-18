@@ -373,8 +373,28 @@ function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exporte
 					quatToEulerDeg(angles, quat.mul(quat.create(), inv, boneParentSkeletonBone.getWorldOrientation()));
 					fbxBone.localTranslation.value = vec3.transformQuat(vec3.create(), bone.getWorldPosition(), inv);
 				} else {
-					fbxBone.localTranslation.value = boneParentSkeletonBone.position;
-					quatToEulerDeg(angles, boneParentSkeletonBone.quaternion);
+					if (boneParent && boneParentSkeletonBone.parent && (((boneParent as Bone).parentSkeletonBone?.name) !== boneParentSkeletonBone.parent.name)) {
+						// We are in a case where merged skeletons don't match: for instance parent skeleton has a A -> B -> C bone hierarchy and the child A -> C (case for crystal maiden staff)
+						// In this case we have to compute C position / orientation relative to A
+
+						const p = findMatchingParentBone(bone, boneParentSkeletonBone);
+						if (p) {
+							const inv = quat.invert(quat.create(), p.getWorldOrientation());
+							quatToEulerDeg(angles, quat.mul(quat.create(), inv, boneParentSkeletonBone.getWorldOrientation()));
+							const sub = vec3.sub(vec3.create(), boneParentSkeletonBone.getWorldPosition(), p.getWorldPosition());
+							fbxBone.localTranslation.value = vec3.transformQuat(vec3.create(), sub, inv);
+						}
+						/*
+						const inv = quat.invert(quat.create(), boneParentSkeletonBone.parent.parent!.getWorldOrientation());
+						quatToEulerDeg(angles, quat.mul(quat.create(), inv, boneParentSkeletonBone.getWorldOrientation()));
+						const sub = vec3.sub(vec3.create(), boneParentSkeletonBone.getWorldPosition(), boneParentSkeletonBone.parent.parent!.getWorldPosition());
+						fbxBone.localTranslation.value = vec3.transformQuat(vec3.create(), sub, inv);
+						*/
+					} else {
+						// Regular case: position / orientation of the merged bone relative to its parent
+						fbxBone.localTranslation.value = boneParentSkeletonBone.position;
+						quatToEulerDeg(angles, boneParentSkeletonBone.quaternion);
+					}
 				}
 			}
 		} else {
@@ -598,4 +618,24 @@ async function renderMaterial(material: Material, materialsParams: DynamicParams
 	Graphics.clearColor(previousClearColor);
 
 	return imgContent?.arrayBuffer() ?? null;
+}
+
+function findMatchingParentBone(bone: Bone, merged: Bone): Bone | null {
+	let current1: Entity | null = bone;
+	while (current1 = current1.parent) {
+		if (!(current1 as Bone).isBone) {
+			break;
+		}
+		let current2: Entity | null = merged;
+		while (current2 = current2.parent) {
+			if (!(current2 as Bone).isBone) {
+				break;
+			}
+
+			if ((current1 as Bone).parentSkeletonBone === current2) {
+				return (current2 as Bone);
+			}
+		}
+	}
+	return null;
 }
