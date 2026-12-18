@@ -160,7 +160,12 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 	}
 
 	const fbxMeshNode = fbxManager.createObject('FBXNode', mesh.name) as FBXNode;
-	fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_MESH, mesh.getWorldQuaternion()));
+	if ((mesh as (SkeletalMesh)).skeleton?.bones.length === 0) {
+		// If the mesh doesn't have any bone, apply the skeleton rotation
+		fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_SKELETON, mesh.getWorldQuaternion()));
+	} else {
+		fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_MESH, mesh.getWorldQuaternion()));
+	}
 	fbxMeshNode.localTranslation.value = vec3.transformQuat(vec3.create(), mesh.getWorldPosition(), ROTATE_MESH);
 	fbxMeshNode.localScaling.value = mesh.getWorldScale();
 
