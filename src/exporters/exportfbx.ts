@@ -17,8 +17,10 @@ import { Source1ModelInstance } from '../sourceengine/export';
 
 const EXPORT_SKELETON = true;
 const EXPORT_ANIM_CURVE = false;
-const ROTATE_Z = quat.create();
-quat.rotateX(ROTATE_Z, ROTATE_Z, -HALF_PI);
+const ROTATE_MESH = quat.create();
+quat.rotateZ(ROTATE_MESH, ROTATE_MESH, HALF_PI);
+const ROTATE_SKELETON = quat.create();
+quat.rotateX(ROTATE_SKELETON, ROTATE_SKELETON, -HALF_PI);
 
 const tempMat4 = mat4.create();
 
@@ -158,8 +160,8 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 	}
 
 	const fbxMeshNode = fbxManager.createObject('FBXNode', mesh.name) as FBXNode;
-	fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_Z, mesh.getWorldQuaternion()));
-	fbxMeshNode.localTranslation.value = vec3.transformQuat(vec3.create(), mesh.getWorldPosition(), ROTATE_Z);
+	fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_MESH, mesh.getWorldQuaternion()));
+	fbxMeshNode.localTranslation.value = vec3.transformQuat(vec3.create(), mesh.getWorldPosition(), ROTATE_MESH);
 	fbxMeshNode.localScaling.value = mesh.getWorldScale();
 
 	const fbxMaterial = fbxManager.createObject('FBXSurfacePhong', 'FBXSurfacePhong') as FBXSurfacePhong;
@@ -357,8 +359,8 @@ function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exporte
 
 		if (boneParentSkeletonBone) {
 			if ((boneParent as Skeleton).isSkeleton) {
-				fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, boneParentSkeletonBone.worldPos, ROTATE_Z);
-				quat.mul(transformedQuat, ROTATE_Z, boneParentSkeletonBone.worldQuat);
+				fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, boneParentSkeletonBone.worldPos, ROTATE_SKELETON);
+				quat.mul(transformedQuat, ROTATE_SKELETON, boneParentSkeletonBone.worldQuat);
 				quatToEulerDeg(angles, transformedQuat);
 			} else {
 				if (boneParent && !(boneParent as Bone).parentSkeletonBone) {
@@ -372,8 +374,8 @@ function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exporte
 			}
 		} else {
 			if ((boneParent as Skeleton).isSkeleton) {
-				fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, bone.worldPos, ROTATE_Z);
-				quat.mul(transformedQuat, ROTATE_Z, bone.worldQuat);
+				fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, bone.worldPos, ROTATE_SKELETON);
+				quat.mul(transformedQuat, ROTATE_SKELETON, bone.worldQuat);
 				quatToEulerDeg(angles, transformedQuat);
 			} else {
 				fbxBone.localTranslation.value = bone.position;

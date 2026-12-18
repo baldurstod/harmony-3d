@@ -30,6 +30,7 @@ import { Target } from '../objects/target';
 import { Text2D } from '../objects/text2d';
 import { Text3D } from '../objects/text3d';
 import { Wireframe } from '../objects/wireframe';
+import { Arrow } from '../primitives/arrow';
 import { Box } from '../primitives/box';
 import { Cone } from '../primitives/cone';
 import { Cylinder } from '../primitives/cylinder';
@@ -649,6 +650,7 @@ function initEntitySubmenu(): void {
 		{
 			i18n: '#primitives', submenu:
 				[
+					{ i18n: '#arrow', f: (entity: Entity): void => { entity.addChild(new Arrow()) } },
 					{ i18n: '#box', f: (entity: Entity): void => { entity.addChild(new Box()) } },
 					{ i18n: '#cone', f: (entity: Entity): void => { entity.addChild(new Cone()) } },
 					{ i18n: '#cylinder', f: (entity: Entity): void => { entity.addChild(new Cylinder()) } },

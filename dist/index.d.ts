@@ -237,6 +237,34 @@ export declare class ApplySticker extends Node_2 {
     dispose(): void;
 }
 
+export declare class Arrow extends Entity {
+    #private;
+    isArrow: true;
+    constructor(params?: ArrowParameters);
+    setRadius(radius: number): void;
+    setLength(length: number): void;
+    setTipRadius(radius: number): void;
+    setTipLength(length: number): void;
+    setSegments(segments: number): void;
+    buildContextMenu(): HarmonyMenuItemsDict;
+    toJSON(): JSONObject;
+    static constructFromJSON(json: JSONObject, entities: Map<string, Entity | Material>, loadedPromise: Promise<void>): Promise<Arrow | null>;
+    static getEntityName(): string;
+}
+
+declare type ArrowParameters = EntityParameters & {
+    /** Radius of the arrow. Default to 1. */
+    radius?: number;
+    /** Length of the arrow, tip not included. Default to 7. */
+    length?: number;
+    /** Length of the tip. Default to 3. */
+    tipLength?: number;
+    /** Radius of the tip. Default to 2 * arrow radius. */
+    tipRadius?: number;
+    segments?: number;
+    material?: Material;
+};
+
 export declare class Attachment extends Bone {
     isAttachment: true;
     static getEntityName(): string;
@@ -395,8 +423,8 @@ export declare class Bone extends Entity implements Lockable {
      * @deprecated Please use `setPosition` instead.
      */
     set position(position: vec3);
-    setPosition(position: ReadonlyVec3): void;
     get position(): vec3;
+    setPosition(position: ReadonlyVec3): void;
     setWorldPosition(position: ReadonlyVec3): void;
     setWorldOrientation(quaternion: ReadonlyQuat): void;
     set refPosition(refPosition: vec3);
@@ -406,15 +434,15 @@ export declare class Bone extends Entity implements Lockable {
     /**
      * @deprecated Please use `setOrientation` instead.
      */
-    set quaternion(quaternion: vec4);
+    set quaternion(quaternion: quat);
+    get quaternion(): quat;
     /**
      * @deprecated Please use `setOrientation` instead.
      */
     setQuaternion(quaternion: ReadonlyQuat): void;
     setOrientation(quaternion: ReadonlyQuat): void;
-    get quaternion(): vec4;
-    set refQuaternion(refQuaternion: vec4);
-    get refQuaternion(): vec4;
+    set refQuaternion(refQuaternion: quat);
+    get refQuaternion(): quat;
     set scale(scale: vec3);
     get scale(): vec3;
     set parent(parent: Entity | null);
@@ -428,7 +456,7 @@ export declare class Bone extends Entity implements Lockable {
     get worldQuat(): quat;
     get worldScale(): vec3;
     getWorldPosition(vec?: vec3): vec3;
-    getWorldQuaternion(q?: quat): vec4;
+    getWorldQuaternion(q?: quat): quat;
     getWorldScale(vec?: vec3): vec3;
     getWorldPosOffset(offset: vec3, out?: vec3): vec3;
     set poseToBone(poseToBone: mat4);
@@ -1247,6 +1275,9 @@ declare class Channel {
              export declare class Cone extends Mesh {
                  #private;
                  constructor(params?: ConeParameters);
+                 setHeight(height: number): void;
+                 setRadius(radius: number): void;
+                 setSegments(segments: number): void;
                  buildContextMenu(): HarmonyMenuItemsDict;
                  static getEntityName(): string;
              }
@@ -1559,6 +1590,7 @@ declare class Channel {
                       constructor(params?: CylinderParameters);
                       setHeight(height: number): void;
                       setRadius(radius: number): void;
+                      setSegments(segments: number): void;
                       buildContextMenu(): HarmonyMenuItemsDict;
                       toJSON(): JSONObject;
                       static constructFromJSON(json: JSONObject, entities: Map<string, Entity | Material>, loadedPromise: Promise<void>): Promise<Cylinder | null>;
@@ -5707,7 +5739,7 @@ declare class Channel {
                       export declare class Raytracer {
                           #private;
                           constructor();
-                          reset(camera?: Camera | undefined): Promise<void>;
+                          reset(camera?: Camera | undefined): void;
                           configure(scene: Scene, camera: Camera, width: number, height: number): Promise<void>;
                           play(): void;
                           pause(): void;
@@ -9244,7 +9276,7 @@ declare class Channel {
                           setText(text?: string): void;
                           setSize(size?: number): void;
                           setFont(font?: string): void;
-                          update(scene: Scene, camera: Camera): void;
+                          update(): void;
                           toJSON(): JSONObject;
                           static constructFromJSON(json: JSONObject, entities: Map<string, Entity | Material>, loadedPromise: Promise<void>): Promise<Text2D | null>;
                           fromJSON(json: JSONObject): void;

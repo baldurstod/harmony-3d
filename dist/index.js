@@ -8963,7 +8963,7 @@ function createPassParameterUi(pass, param) {
             break;
         case 'enum':
             const dataListId = getDataListId$1();
-            let htmlInputDataList = createElement('datalist', {
+            const htmlInputDataList = createElement('datalist', {
                 id: dataListId,
             });
             let max = 0;
@@ -9032,7 +9032,7 @@ function createPassParameterUi(pass, param) {
             break;
         default:
             BugReporter.reportBug('warning', `Missing pass parameter type: ${param.type}`);
-            break;
+            return null;
     }
     return (element?.host) ?? null;
 }
@@ -10685,15 +10685,15 @@ class Bone extends Entity {
      * @deprecated Please use `setPosition` instead.
      */
     set position(position) {
-        super.position = position;
-        this.dirty = true;
-    }
-    setPosition(position) {
         super.setPosition(position);
         this.dirty = true;
     }
     get position() {
         return vec3.clone(this._position);
+    }
+    setPosition(position) {
+        super.setPosition(position);
+        this.dirty = true;
     }
     setWorldPosition(position) {
         super.setWorldPosition(position);
@@ -10737,8 +10737,11 @@ class Bone extends Entity {
      * @deprecated Please use `setOrientation` instead.
      */
     set quaternion(quaternion) {
-        super.quaternion = quaternion;
+        super.setOrientation(quaternion);
         this.dirty = true;
+    }
+    get quaternion() {
+        return quat.clone(this._quaternion);
     }
     /**
      * @deprecated Please use `setOrientation` instead.
@@ -10750,9 +10753,6 @@ class Bone extends Entity {
     setOrientation(quaternion) {
         super.setOrientation(quaternion);
         this.dirty = true;
-    }
-    get quaternion() {
-        return quat.clone(this._quaternion);
     }
     set refQuaternion(refQuaternion) {
         quat.copy(this.#refQuaternion, refQuaternion);
@@ -10856,10 +10856,10 @@ class Bone extends Entity {
     }
     #compute() {
         const parent = this._parent;
-        this.#parentSkeletonBone;
+        //const _parentSkeletonBone = this.#parentSkeletonBone;
         if (!this.#parentSkeletonBone) {
             if (parent) {
-                const parentWorldQuaternion = parent.getWorldQuaternion(tempWorldQuat);
+                const parentWorldQuaternion = parent.getWorldOrientation(tempWorldQuat);
                 vec3.mul(this.#worldScale, parent.getWorldScale(tempWorldScale), this._scale);
                 vec3.mul(tempPosition, this._position, tempWorldScale);
                 vec3.transformQuat(this.#worldPos, tempPosition, parentWorldQuaternion);
@@ -10869,7 +10869,7 @@ class Bone extends Entity {
             else {
                 if (this.#skeleton) {
                     this.#skeleton.getWorldPosition(tempWorldVec3);
-                    this.#skeleton.getWorldQuaternion(tempWorldQuat);
+                    this.#skeleton.getWorldOrientation(tempWorldQuat);
                     vec3.transformQuat(this.#worldPos, this._position, tempWorldQuat);
                     vec3.add(this.#worldPos, this.#worldPos, tempWorldVec3);
                     quat.multiply(this.#worldQuat, tempWorldQuat, this._quaternion);
@@ -10950,6 +10950,7 @@ class Bone extends Entity {
         json.boneid = this.boneId;
         return json;
     }
+    // eslint-disable-next-line @typescript-eslint/require-await
     static async constructFromJSON(json) {
         return new Bone({ name: json.name });
     }
@@ -12217,6 +12218,10 @@ class Cylinder extends Mesh {
         this.#radius = radius;
         this.#updateGeometry();
     }
+    setSegments(segments) {
+        this.#segments = segments;
+        this.#updateGeometry();
+    }
     #updateGeometry() {
         this.getGeometry().updateGeometry(this.#radius, this.#height, this.#segments, this.#hasCap);
     }
@@ -12224,16 +12229,13 @@ class Cylinder extends Mesh {
         return Object.assign(super.buildContextMenu(), {
             Cylinder_1: null,
             radius: { i18n: '#radius', f: () => { const radius = prompt('Radius', String(this.#radius)); if (radius) {
-                    this.#radius = Number(radius);
-                    this.#updateGeometry();
+                    this.setRadius(Number(radius));
                 } } },
             height: { i18n: '#height', f: () => { const height = prompt('Height', String(this.#height)); if (height) {
-                    this.#height = Number(height);
-                    this.#updateGeometry();
+                    this.setHeight(Number(height));
                 } } },
             segments: { i18n: '#segments', f: () => { const segments = prompt('Segments', String(this.#segments)); if (segments) {
-                    this.#segments = Number(segments);
-                    this.#updateGeometry();
+                    this.setSegments(Number(segments));
                 } } },
             hasCap: { i18n: '#has_caps', f: () => { const hasCap = prompt('Has Caps', String(this.#hasCap)); if (hasCap) {
                     this.#hasCap = (Number(hasCap) == 1);
@@ -12417,14 +12419,15 @@ class Raycaster {
         const farP = vec3.set(b$4, normalizedX, normalizedY, 1);
         vec3.transformMat4(nearP, nearP, projectionMatrixInverse);
         vec3.transformMat4(farP, farP, projectionMatrixInverse);
-        vec3.transformQuat(nearP, nearP, camera.quaternion);
-        vec3.transformQuat(farP, farP, camera.quaternion);
+        const cameraOrientation = camera.getOrientation();
+        vec3.transformQuat(nearP, nearP, cameraOrientation);
+        vec3.transformQuat(farP, farP, cameraOrientation);
         const rayDirection = vec3.sub(c$2, farP, nearP);
         vec3.normalize(rayDirection, rayDirection);
-        return this.castRay(camera.position, rayDirection, entities, recursive);
+        return this.castRay(camera.getPosition(), rayDirection, entities, recursive);
     }
     intersectEntity(entity, intersections, recursive) {
-        if (!entity.visible) {
+        if (!entity.isVisible()) {
             return;
         }
         entity.raycast(this, intersections);
@@ -12888,6 +12891,18 @@ class Cone extends Mesh {
         this.#hasCap = params.hasCap ?? true;
         this.#updateGeometry();
     }
+    setHeight(height) {
+        this.#height = height;
+        this.#updateGeometry();
+    }
+    setRadius(radius) {
+        this.#radius = radius;
+        this.#updateGeometry();
+    }
+    setSegments(segments) {
+        this.#segments = segments;
+        this.#updateGeometry();
+    }
     #updateGeometry() {
         this.getGeometry().updateGeometry(this.#radius, this.#height, this.#segments, this.#hasCap);
     }
@@ -12895,12 +12910,13 @@ class Cone extends Mesh {
         return Object.assign(super.buildContextMenu(), {
             Cone_1: null,
             radius: { i18n: '#radius', f: () => { const radius = prompt('Radius', String(this.#radius)); if (radius) {
-                    this.#radius = Number(radius);
-                    this.#updateGeometry();
+                    this.setRadius(Number(radius));
                 } } },
             height: { i18n: '#height', f: () => { const height = prompt('Height', String(this.#height)); if (height) {
-                    this.#height = Number(height);
-                    this.#updateGeometry();
+                    this.setHeight(Number(height));
+                } } },
+            segments: { i18n: '#segments', f: () => { const segments = prompt('Segments', String(this.#segments)); if (segments) {
+                    this.setSegments(Number(segments));
                 } } },
         });
     }
@@ -14341,7 +14357,7 @@ class Skeleton extends Entity {
         const entity = new Skeleton({ name: json.name });
         let loadedPromiseResolve;
         entity.loadedPromise = new Promise((resolve) => loadedPromiseResolve = resolve);
-        loadedPromise.then(() => {
+        void loadedPromise.then(() => {
             const jBones = json.bones;
             if (jBones) {
                 for (let i = 0; i < jBones.length; ++i) {
@@ -15567,15 +15583,15 @@ class Text2D extends Entity {
     }
     setText(text) {
         this.#text = text;
-        this.#updateText();
+        void this.#updateText();
     }
     setSize(size) {
         this.#size = size;
-        this.#updateText();
+        void this.#updateText();
     }
     setFont(font) {
         this.#font = font;
-        this.#updateText();
+        void this.#updateText();
     }
     async #updateText() {
         const canvas = createElement('canvas');
@@ -15618,7 +15634,7 @@ class Text2D extends Entity {
         this.#material.setDefine('textWidth', String(textWidth));
         this.#material.setDefine('textHeight', String(textHeight));
     }
-    update(scene, camera /*, delta: number*/) {
+    update( /*scene: Scene, camera: Camera/*, delta: number*/) {
         this.getWorldPosition(this.#pos);
         this.#material.setUniformValue('uPosition', this.#pos);
     }
@@ -16125,29 +16141,29 @@ class Text3D extends Mesh {
         this.#depth = params.depth ?? 10;
         this.#font = params.font ?? Text3D.defaultFont;
         this.#style = params.style ?? Text3D.defaultStyle;
-        this.#updateGeometry();
+        void this.#updateGeometry();
         this.rotateX(90 * DEG_TO_RAD);
         this.setParameters(params);
     }
     set text(text) {
         this.#text = text;
-        this.#updateGeometry();
+        void this.#updateGeometry();
     }
     set size(size) {
         this.#size = size;
-        this.#updateGeometry();
+        void this.#updateGeometry();
     }
     set depth(depth) {
         this.#depth = depth;
-        this.#updateGeometry();
+        void this.#updateGeometry();
     }
     set font(font) {
         this.#font = font;
-        this.#updateGeometry();
+        void this.#updateGeometry();
     }
     set style(style) {
         this.#style = style;
-        this.#updateGeometry();
+        void this.#updateGeometry();
     }
     async #updateGeometry() {
         const font = await FontManager.getFont(this.#font);
@@ -16194,7 +16210,7 @@ class Text3D extends Mesh {
                     if (font) {
                         this.#font = font[0];
                         this.#style = font[1];
-                        this.#updateGeometry();
+                        void this.#updateGeometry();
                     }
                 }
             },
@@ -16390,8 +16406,10 @@ function QuaternionIdentityBlend(p, t, qt) {
     quat.normalize(qt, qt);
 }
 
-const ROTATE_Z = quat.create();
-quat.rotateX(ROTATE_Z, ROTATE_Z, -HALF_PI);
+const ROTATE_MESH = quat.create();
+quat.rotateZ(ROTATE_MESH, ROTATE_MESH, HALF_PI);
+const ROTATE_SKELETON = quat.create();
+quat.rotateX(ROTATE_SKELETON, ROTATE_SKELETON, -HALF_PI);
 const tempMat4$3 = mat4.create();
 async function exportToBinaryFBX(entity) {
     const fbxManager = new FBXManager();
@@ -16458,8 +16476,8 @@ async function createFBXMesh(fbxScene, mesh, context) {
         return;
     }
     const fbxMeshNode = fbxManager.createObject('FBXNode', mesh.name);
-    fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_Z, mesh.getWorldQuaternion()));
-    fbxMeshNode.localTranslation.value = vec3.transformQuat(vec3.create(), mesh.getWorldPosition(), ROTATE_Z);
+    fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_MESH, mesh.getWorldQuaternion()));
+    fbxMeshNode.localTranslation.value = vec3.transformQuat(vec3.create(), mesh.getWorldPosition(), ROTATE_MESH);
     fbxMeshNode.localScaling.value = mesh.getWorldScale();
     const fbxMaterial = fbxManager.createObject('FBXSurfacePhong', 'FBXSurfacePhong');
     fbxMaterial.name = 'mat_' + fbxMaterial.id + '.png';
@@ -16621,19 +16639,26 @@ function exportBone(fbxScene, bone, context, exportedClusters, fbxSkin, boneData
         const transformedVec = vec3.create();
         if (boneParentSkeletonBone) {
             if (boneParent.isSkeleton) {
-                fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, boneParentSkeletonBone.worldPos, ROTATE_Z);
-                quat.mul(transformedQuat, ROTATE_Z, boneParentSkeletonBone.worldQuat);
+                fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, boneParentSkeletonBone.worldPos, ROTATE_SKELETON);
+                quat.mul(transformedQuat, ROTATE_SKELETON, boneParentSkeletonBone.worldQuat);
                 quatToEulerDeg(angles, transformedQuat);
             }
             else {
-                fbxBone.localTranslation.value = boneParentSkeletonBone.position;
-                quatToEulerDeg(angles, boneParentSkeletonBone.quaternion);
+                if (boneParent && !boneParent.parentSkeletonBone) {
+                    const inv = quat.invert(quat.create(), boneParent.getWorldOrientation());
+                    quatToEulerDeg(angles, quat.mul(quat.create(), inv, boneParentSkeletonBone.getWorldOrientation()));
+                    fbxBone.localTranslation.value = vec3.transformQuat(vec3.create(), bone.getWorldPosition(), inv);
+                }
+                else {
+                    fbxBone.localTranslation.value = boneParentSkeletonBone.position;
+                    quatToEulerDeg(angles, boneParentSkeletonBone.quaternion);
+                }
             }
         }
         else {
             if (boneParent.isSkeleton) {
-                fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, bone.worldPos, ROTATE_Z);
-                quat.mul(transformedQuat, ROTATE_Z, bone.worldQuat);
+                fbxBone.localTranslation.value = vec3.transformQuat(transformedVec, bone.worldPos, ROTATE_SKELETON);
+                quat.mul(transformedQuat, ROTATE_SKELETON, bone.worldQuat);
                 quatToEulerDeg(angles, transformedQuat);
             }
             else {
@@ -18147,7 +18172,7 @@ class WebGPURenderer {
             }
         }
         if (pickPromises.length) {
-            Promise.allSettled(pickPromises).then(async () => {
+            void Promise.allSettled(pickPromises).then(async () => {
                 let min = Infinity;
                 let closest = null;
                 for (const pickPromise of pickPromises) {
@@ -18422,7 +18447,7 @@ class WebGPURenderer {
         device.queue.submit([commandEncoder.finish()]);
         if (stagingBuffer) {
             const promise = new Promise((resolve) => {
-                stagingBuffer.mapAsync(GPUMapMode.READ, 0, // Offset
+                void stagingBuffer.mapAsync(GPUMapMode.READ, 0, // Offset
                 pickBufferSize).then(() => {
                     const copyArrayBuffer = stagingBuffer.getMappedRange(0, pickBufferSize);
                     const data = copyArrayBuffer.slice();
@@ -18537,13 +18562,13 @@ class WebGPURenderer {
             code: source,
             label: shaderName,
         });
-        WebGPUInternal.device.popErrorScope().then(error => {
+        void WebGPUInternal.device.popErrorScope().then(error => {
             if (error) {
                 const m = 'Compile error in ' + shaderName + '. Reason : ' + error.message;
                 console.warn(m, shaderSource.getCompileSourceLineNumber(source), m);
             }
         });
-        module.getCompilationInfo().then(shaderInfo => shaderSource.setCompilationInfo(shaderInfo, definesSnapshot));
+        void module.getCompilationInfo().then(shaderInfo => shaderSource.setCompilationInfo(shaderInfo, definesSnapshot));
         // Schedule the execution to validate the shader
         WebGPUInternal.device.queue.submit([]);
         let reflection;
@@ -22473,7 +22498,7 @@ class ObjExporter {
             /*				let file = await Graphics.savePictureAsFile(`mat_${meshId}.png`);
                         files.add(file);*/
             const promise = Graphics.savePictureAsFile(`mat_${meshId}.png`);
-            promise.then((file) => files.add(file));
+            void promise.then((file) => files.add(file));
             promises.push(promise);
             await promise;
             ++meshId;
@@ -46941,7 +46966,9 @@ var source1_blend_tint = `
 #ifdef BLEND_TINT_BY_BASE_ALPHA
 	vec3 tintedColor = albedo * g_DiffuseModulation.rgb;
 	tintedColor = mix(tintedColor, g_DiffuseModulation.rgb, uBlendTintColorOverBase);
-	albedo = mix(albedo, tintedColor, texelColor.a);
+	// TODO: figure out why we have to decode the alpha channel
+	// without that Scrooge McCrocket paint doesn't work properly
+	albedo = mix(albedo, tintedColor, pow(texelColor.a, 1./2.2));
 #else
 	albedo = albedo * g_DiffuseModulation.rgb;
 #endif
@@ -70889,6 +70916,7 @@ function getOperation(name, editor, params) {
         console.warn('Unknown operation : ' + name);
         return null;
     }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     return new ope(editor, params);
 }
 
@@ -71442,8 +71470,6 @@ class Node extends MyEventTarget {
     getOutput(outputId) {
         return this.outputs.get(outputId);
     }
-    /* eslint-enable @typescript-eslint/no-unused-vars */
-    /* eslint-enable @typescript-eslint/require-await */
     addParam(param) {
         this.params.set(param.name, param);
         this.#dispatchEvent(NodeEventType.ParamAdded, {
@@ -71533,7 +71559,7 @@ class Node extends MyEventTarget {
             }
         }
         if (this.autoRedraw) {
-            this.redraw(context);
+            void this.redraw(context);
         }
     }
     async validate(context) {
@@ -73860,6 +73886,89 @@ var imageeditor = "#include common_uniforms\n\n@group(0) @binding(x) var colorTe
 
 Shaders['imageeditor.wgsl'] = imageeditor;
 
+class Arrow extends Entity {
+    isArrow = true;
+    #radius;
+    #length;
+    #tipRadius;
+    #tipLength;
+    #segments;
+    #material;
+    #cyl;
+    #cone;
+    constructor(params) {
+        super(params);
+        this.#radius = params?.radius ?? 1;
+        this.#length = params?.length ?? 7;
+        this.#tipRadius = params?.tipRadius ?? 2 * this.#radius;
+        this.#tipLength = params?.tipLength ?? 3;
+        this.#segments = params?.segments ?? 24;
+        this.#material = params?.material ?? new MeshBasicMaterial();
+        this.#cyl = new Cylinder({ radius: this.#radius, height: this.#length, segments: this.#segments, material: this.#material, position: [0, 0, this.#length / 2], parent: this, hideInExplorer: true });
+        this.#cone = new Cone({ radius: this.#tipRadius, height: this.#tipLength, segments: this.#segments, material: this.#material, position: [0, 0, this.#length / 2], parent: this.#cyl, hideInExplorer: true });
+    }
+    setRadius(radius) {
+        this.#radius = radius;
+        this.#cyl.setRadius(radius);
+    }
+    setLength(length) {
+        this.#length = length;
+        this.#cyl.setHeight(length);
+        this.#cyl.setPosition([0, 0, length / 2]);
+        this.#cone.setPosition([0, 0, length / 2]);
+    }
+    setTipRadius(radius) {
+        this.#tipRadius = radius;
+        this.#cone.setRadius(radius);
+    }
+    setTipLength(length) {
+        this.#length = length;
+        this.#cone.setHeight(length);
+    }
+    setSegments(segments) {
+        this.#segments = segments;
+        this.#cyl.setSegments(segments);
+        this.#cone.setSegments(segments);
+    }
+    buildContextMenu() {
+        return Object.assign(super.buildContextMenu(), {
+            arrow_1: null,
+            radius: { i18n: '#radius', f: () => { const radius = prompt('Radius', String(this.#radius)); if (radius) {
+                    this.setRadius(Number(radius));
+                } } },
+            length: { i18n: '#length', f: () => { const length = prompt('Length', String(this.#length)); if (length) {
+                    this.setLength(Number(length));
+                } } },
+            tip_radius: { i18n: '#tip_radius', f: () => { const radius = prompt('Tip radius', String(this.#tipRadius)); if (radius) {
+                    this.setTipRadius(Number(radius));
+                } } },
+            tip_length: { i18n: '#tip_length', f: () => { const length = prompt('Tip length', String(this.#tipLength)); if (length) {
+                    this.setTipLength(Number(length));
+                } } },
+            segments: { i18n: '#segments', f: () => { const segments = prompt('Segments', String(this.#segments)); if (segments) {
+                    this.setSegments(Number(segments));
+                } } },
+        });
+    }
+    toJSON() {
+        const json = super.toJSON();
+        json.radius = this.#radius;
+        json.length = this.#length;
+        json.tip_radius = this.#tipRadius;
+        json.tip_length = this.#tipLength;
+        json.segments = this.#segments;
+        json.material = this.#material.toJSON();
+        return json;
+    }
+    static async constructFromJSON(json, entities, loadedPromise) {
+        const material = await JSONLoader.loadEntity(json.material, entities, loadedPromise) ?? undefined;
+        return new Arrow({ radius: json.radius, length: json.length, tipRadius: json.tip_radius, tipLength: json.tip_length, material, segments: json.segments });
+    }
+    static getEntityName() {
+        return 'Arrow';
+    }
+}
+
 const a$1 = vec3.create();
 const b$1 = vec3.create();
 class TrianglesBufferGeometry extends BufferGeometry {
@@ -74122,7 +74231,7 @@ async function sceneToRtScene(scene) {
             meshes.push(entity);
             const material = entity.getMaterial();
             if (!materials.has(material)) {
-                let rtMaterials = material.getRaytracingMaterial(materialIndex++);
+                const rtMaterials = material.getRaytracingMaterial(materialIndex++);
                 materials.set(material, rtMaterials);
             }
         }
@@ -74263,6 +74372,7 @@ async function loadModels(context, meshes, sceneMaterials, lights) {
         // Prepare materials buffer
         {
             context.MATERIALS_COUNT = sceneMaterials.size + 2;
+            //const numFloatsPerMaterial = 8;
             // Add a material for lights
             const textures = [emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture, emptyTexture];
             materials.push({
@@ -74370,7 +74480,7 @@ async function loadModels(context, meshes, sceneMaterials, lights) {
     const lightsFloat = new Float32Array(v2_lights.buffer);
     const lightsUint32 = new Uint32Array(v2_lights.buffer);
     const tmpV = vec3.create();
-    quat.create();
+    //const tmpQ = quat.create();
     for (let i = 0; i < lights.length; i++) {
         const light = lights[i];
         const j = i * LIGHT_SIZE;
@@ -74452,8 +74562,11 @@ function parseModel(meshes, materials) {
                 new Float32Array(vertexBitangent.buffer, i2 * 4 * 3, 3);
             }
             else {
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 vec3.create();
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 vec3.create();
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 vec3.create();
             }
             const t0 = new Float32Array(vertexCoord.buffer, i0 * 4 * 2, 2);
@@ -74608,7 +74721,8 @@ function buildBVH_v2(meshes, materials) {
     const rootNode = new BVHNode();
     bvhNodes[rootNodeIdx] = rootNode;
     bvhNodes[rootNodeIdx + 1] = new BVHNode();
-    rootNode.leftFirst = 0, rootNode.triCount = triCount;
+    rootNode.leftFirst = 0;
+    rootNode.triCount = triCount;
     // Prepare arrays for findBestSplitPlane
     const bin = new Array(BINS);
     for (let i = 0; i < BINS; i++) {
@@ -74704,6 +74818,76 @@ function subdivide(nodeIdx, context) {
     subdivide(leftChildIdx, context);
     subdivide(rightChildIdx, context);
 }
+/*
+function subdivide_removeme(nodeIdx: number, context: Context_V2): void {
+    // terminate recursion
+    const bvhNodes = context.bvhNodes;
+    const node = bvhNodes[nodeIdx]!;
+    const triIdx = context.triIdx;
+    const tris = context.tris;
+    // determine split axis using SAH
+    let bestAxis = -1;
+    let bestPos = 0, bestCost = Infinity;
+    for (let axis = 0; axis < 3; axis++) {
+        for (let i = 0; i < node.triCount; i++) {
+            const triangle = tris[triIdx[node.leftFirst + i]!]!;
+            const candidatePos = triangle.centroid[axis]!;
+            const cost = evaluateSAH(node, axis as 0 | 1 | 2, candidatePos, context);
+            if (cost < bestCost) {
+                bestPos = candidatePos;
+                bestAxis = axis;
+                bestCost = cost;
+            }
+        }
+    }
+    const axis = bestAxis;
+    const splitPos = bestPos;
+    //float3 e = node.aabbMax - node.aabbMin; // extent of parent
+    const parentArea = node.area();//e.x * e.y + e.y * e.z + e.z * e.x;
+    const parentCost = node.triCount * parentArea;
+    if (bestCost >= parentCost) return;
+    // in-place partition
+    let i = node.leftFirst;
+    let j = i + node.triCount - 1;
+    while (i <= j) {
+        if (tris[triIdx[i]!]!.centroid[axis]! < splitPos) {
+            i++;
+        } else {
+            const t = triIdx[i]!;
+            triIdx[i] = triIdx[j]!;
+            triIdx[j] = t;
+            --j;
+        }
+    }
+    // abort split if one of the sides is empty
+    const leftCount = i - node.leftFirst;
+    if (leftCount == 0 || leftCount == node.triCount) {
+        return;
+    }
+    // create child nodes
+    const leftChildIdx = context.nodesUsed++;
+    const rightChildIdx = context.nodesUsed++;
+
+
+    const leftNode = new BVHNode();
+    const rightNode = new BVHNode();
+    bvhNodes[leftChildIdx] = leftNode;
+    bvhNodes[rightChildIdx] = rightNode;
+
+
+    leftNode.leftFirst = node.leftFirst;
+    leftNode.triCount = leftCount;
+    rightNode.leftFirst = i;
+    rightNode.triCount = node.triCount - leftCount;
+    node.leftFirst = leftChildIdx;
+    node.triCount = 0;
+    updateNodeBounds(leftChildIdx, context);
+    updateNodeBounds(rightChildIdx, context);
+    // recurse
+    subdivide(leftChildIdx, context);
+    subdivide(rightChildIdx, context);
+}
+*/
 class Bin {
     bounds = new Aabb();
     triCount = 0;
@@ -74770,7 +74954,9 @@ function findBestSplitPlane(node, context) {
         for (let i = 0; i < BINS - 1; i++) {
             const planeCost = leftCount[i] * leftArea[i] + rightCount[i] * rightArea[i];
             if (planeCost < bestCost) {
-                axis = a, splitPos = boundsMin + scale * (i + 1), bestCost = planeCost;
+                axis = a;
+                splitPos = boundsMin + scale * (i + 1);
+                bestCost = planeCost;
             }
         }
     }
@@ -74779,6 +74965,32 @@ function findBestSplitPlane(node, context) {
 function calculateNodeCost(node) {
     return node.triCount * node.area();
 }
+/*
+function evaluateSAH_removeme(node: BVHNode, axis: 0 | 1 | 2, pos: number, context: Context_V2): number {
+    const triIdx = context.triIdx;
+    const tris = context.tris;
+    // determine triangle counts and bounds for this split candidate
+    const leftBox = new Aabb, rightBox = new Aabb;
+    let leftCount = 0, rightCount = 0;
+    for (let i = 0; i < node.triCount; i++) {
+        const triangle = tris[triIdx[node.leftFirst + i]!]!;
+        if (triangle.centroid[axis] < pos) {
+            leftCount++;
+            leftBox.grow(triangle.vertex0);
+            leftBox.grow(triangle.vertex1);
+            leftBox.grow(triangle.vertex2);
+        }
+        else {
+            rightCount++;
+            rightBox.grow(triangle.vertex0);
+            rightBox.grow(triangle.vertex1);
+            rightBox.grow(triangle.vertex2);
+        }
+    }
+    const cost = leftCount * leftBox.area() + rightCount * rightBox.area();
+    return cost > 0 ? cost : Infinity;
+}
+*/
 function createTris(meshes, materials) {
     const p1p0Diff = vec3.create();
     const p2p0Diff = vec3.create();
@@ -74850,11 +75062,12 @@ function createTris(meshes, materials) {
 const COMPUTE_WORKGROUP_SIZE_X = 16;
 const COMPUTE_WORKGROUP_SIZE_Y = 16;
 const COUNTERS = 12;
+//const UINT_COUNTERS = 6;
 const COUNTERS_SIZE = COUNTERS * 4;
 class Raytracer {
     #frameId = 0;
     #running = false;
-    #tick = (event) => this.#raytrace(event);
+    #tick = ( /*event: Event*/) => this.#raytrace( /*event as CustomEvent<GraphicTickEvent>*/);
     #width = 0;
     #height = 0;
     #material = new ShaderMaterial({
@@ -74927,7 +75140,7 @@ class Raytracer {
         GraphicsEvents.addEventListener('tick', this.#tick);
         this.#material.setDefine('OUTPUT_FORMAT', 'rgba8unorm' /*WebGPUInternal.format*/);
     }
-    async reset(camera = this.#camera) {
+    reset(camera = this.#camera) {
         if (!camera) {
             return;
         }
@@ -74951,7 +75164,7 @@ class Raytracer {
         this.#oldInstanceCount = aabbsCount * 12;
         this.#newInstanceCount = nodesUsed * 12;
         this.#setInstanceCount();
-        this.#configureCamera(camera, width, height);
+        void this.#configureCamera(camera, width, height);
         this.#prepassDone = false;
         this.#material.setStorage('faces', {
             value: faces,
@@ -75017,7 +75230,7 @@ class Raytracer {
         const rtCanvas = Graphics.getCanvas('rt_canvas');
         rtCanvas?.getLayout('default')?.views.get('all')?.scene?.addChild(this.#debugBvhMesh);
     }
-    async #configureCamera(camera, width, height) {
+    #configureCamera(camera, width, height) {
         const lookFrom = camera.getWorldPosition();
         const cameraQuat = camera.getWorldOrientation();
         const lookAt = vec3.fromValues(0, 0, -1);
@@ -75054,7 +75267,7 @@ class Raytracer {
             usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE,
         });
     }
-    #raytrace(event) {
+    #raytrace( /*event: CustomEvent<GraphicTickEvent>*/) {
         if (!this.#running) {
             return;
         }
@@ -75090,7 +75303,7 @@ class Raytracer {
                 commandEncoder.copyBufferToBuffer(outputBuffer, rayCountCopyBuffer);
             }
         });
-        (async () => {
+        void (async () => {
             await rayCountCopyBuffer.mapAsync(GPUMapMode.READ, 0, // Offset
             COUNTERS_SIZE // Length
             );
@@ -75150,10 +75363,10 @@ class Raytracer {
     }
 }
 function computeCamera(perspectiveCamera, width, height) {
-    let lensRadius = 0.5 * perspectiveCamera.aperture;
-    let aspect = width / height;
-    let halfHeight = perspectiveCamera.focus * perspectiveCamera.getTanHalfVerticalFov();
-    let halfWidth = aspect * halfHeight;
+    const lensRadius = 0.5 * perspectiveCamera.aperture;
+    const aspect = width / height;
+    const halfHeight = perspectiveCamera.focus * perspectiveCamera.getTanHalfVerticalFov();
+    const halfWidth = aspect * halfHeight;
     const forwardVector = perspectiveCamera.getViewDirection();
     const w = vec3.normalize(forwardVector, forwardVector);
     const world_up = vec3.fromValues(0.0, 1.0, 0.0);
@@ -75383,7 +75596,7 @@ class ManifestRepository {
             return response.error;
         }
         const json = response.root.toJSON();
-        this.#base.overrideFile(name, new File([JSON.stringify(json)], name));
+        void this.#base.overrideFile(name, new File([JSON.stringify(json)], name));
         return null;
     }
     async generateParticlesManifest(filename = 'particles/manifest.json') {
@@ -75405,7 +75618,7 @@ class ManifestRepository {
                 particlesystemdefinitions: systems,
             });
         }
-        this.#base.overrideFile(filename, new File([JSON.stringify({ files: manifestFiles })], filename));
+        void this.#base.overrideFile(filename, new File([JSON.stringify({ files: manifestFiles })], filename));
         return null;
     }
 }
@@ -75970,7 +76183,7 @@ class VpkRepository {
     constructor(name, files) {
         checkRepositoryName(name);
         this.#name = name;
-        (async () => {
+        void (async () => {
             const error = await this.#vpk.setFiles(files);
             if (error) {
                 this.#initPromiseResolve?.(false);
@@ -76227,7 +76440,7 @@ class WebRepository {
             if (!response) {
                 // If cache miss, fetch the request
                 response = await customFetch(url);
-                this.#cache.put(url, response.clone());
+                void this.#cache.put(url, response.clone());
             }
             return response;
         }
@@ -76249,7 +76462,7 @@ class WebRepository {
             return;
         }
         for (const key of await this.#cache.keys()) {
-            this.#cache.delete(key);
+            void this.#cache.delete(key);
         }
     }
 }
@@ -76268,7 +76481,7 @@ class ZipRepository {
         this.#name = name;
         this.#zip = zip;
         this.#reader = new ZipReader(new BlobReader(zip));
-        this.#initEntries();
+        void this.#initEntries();
     }
     async #initEntries() {
         const entries = await this.#reader.getEntries();
@@ -76505,11 +76718,11 @@ class MaterialEditor {
                 for (const suite in BlendingFactor) {
                     const value = BlendingFactor[suite];
                     if (typeof value === 'string') {
-                        createElement('option', {
+                        (createElement('option', {
                             parent: this.#htmlBlendSelects[i],
                             innerText: value,
                             value: value,
-                        });
+                        }));
                     }
                 }
             }
@@ -76517,11 +76730,11 @@ class MaterialEditor {
                 for (const suite in BlendingEquation) {
                     const value = BlendingEquation[suite];
                     if (typeof value === 'string') {
-                        createElement('option', {
+                        (createElement('option', {
                             parent: this.#htmlBlendSelects[i],
                             innerText: value,
                             value: value,
-                        });
+                        }));
                     }
                 }
             }
@@ -77190,7 +77403,7 @@ class SceneExplorerEntity extends HTMLElement {
             return;
         }
         this.#entity.playAnimation(name);
-        this.#entity.setAnimation(id, name, 1); //TODO: weight
+        void this.#entity.setAnimation(id, name, 1); //TODO: weight
     }
     setIndentation(indentation) {
         this.#indentation = indentation;
@@ -77740,6 +77953,7 @@ function initEntitySubmenu() {
     Entity.addSubMenu = [
         {
             i18n: '#primitives', submenu: [
+                { i18n: '#arrow', f: (entity) => { entity.addChild(new Arrow()); } },
                 { i18n: '#box', f: (entity) => { entity.addChild(new Box()); } },
                 { i18n: '#cone', f: (entity) => { entity.addChild(new Cone()); } },
                 { i18n: '#cylinder', f: (entity) => { entity.addChild(new Cylinder()); } },
@@ -79792,7 +80006,7 @@ class ShaderEditor extends MyEventTarget {
             return;
         }
         this.#shadowRoot = this.htmlElement.attachShadow({ mode: 'closed' });
-        shadowRootStyle(this.#shadowRoot, shaderEditorCSS);
+        void shadowRootStyle(this.#shadowRoot, shaderEditorCSS);
         I18n.observeElement(this.#shadowRoot);
         const aceScript = options.aceUrl ?? ACE_EDITOR_URI;
         this.#initialized = true;
@@ -79871,7 +80085,7 @@ class ShaderEditor extends MyEventTarget {
             this.#initEditor2(options, c);
         }
         else {
-            loadScript(aceScript).then(() => this.#initEditor2(options, c));
+            void loadScript(aceScript).then(() => this.#initEditor2(options, c));
         }
         ShaderEventTarget.addEventListener('shaderadded', () => this.#reloadGLSLList());
         ShaderEventTarget.addEventListener('includeadded', () => this.#reloadGLSLList());
@@ -82729,4 +82943,4 @@ var texturedatas = "@group(0) @binding(0) var input: texture_2d<f32>;\n@group(0)
 Shaders['texture_cube_datas.wgsl'] = texture_cube_datas;
 Shaders['texturedatas.wgsl'] = texturedatas;
 
-export { Abs, Add, AgeNoise, AlphaFadeAndDecay, AlphaFadeInRandom, AlphaFadeOutRandom, AlphaRandom, AmbientLight, AnimatedTexture, AnimatedTextureProxy, AnimatedWeaponSheen, ApplySticker, Attachment, AttractToControlPoint, AudioGroup, AudioMixer, BackGround, BasicMovement, BeamBufferGeometry, BeamSegment, BenefactorLevel, Bias, BlendingEquation, BlendingFactor, BlendingFactorWebGPU, BlendingMode, Bone, BoundingBox, BoundingBoxHelper, Box, BufferAttribute, BufferGeometry, BuildingInvis, BuildingRescueLevel, BurnLevel, CDmxAttributeType, CDmxElement, COLLISION_GROUP_DEBRIS, COLLISION_GROUP_NONE, CPVelocityForce, CParticleSystemDefinition, Camera, CameraControl, CameraFrustum, CameraProjection, CanvasAttributes, CanvasLayout, CanvasUi, CanvasUiType, CanvasView, CharacterMaterial, ChoreographiesManager, Choreography, ChoreographyEventType, Circle, Clamp, ClampScalar, ClearPass, CollisionViaTraces, Color, ColorBackground, ColorFade, ColorInterpolate, ColorRandom, ColorSpace, CombineAdd, CombineLerp, CommunityWeapon, Composer, Cone, ConstrainDistance, ConstrainDistanceToControlPoint, ConstrainDistanceToPathBetweenTwoControlPoints, ContinuousEmitter, ControlPoint, CopyPass, CreateFromParentParticles, CreateOnModel, CreateOnModelAtHeight, CreateSequentialPath, CreateWithinBox, CreateWithinSphere, CreationNoise, CrosshatchPass, CubeBackground, CubeEnvironment, CubeTexture, CubicBezierCurve, CustomHeroMaterial, CustomSteamImageOnModel, CustomWeaponMaterial, Cylinder, DEFAULT_GROUP_ID, DEFAULT_MAX_PARTICLES$1 as DEFAULT_MAX_PARTICLES, DEFAULT_TEXTURE_SIZE, DEG_TO_RAD, DampenToCP, Decal, DecompressLZMA, Detex, DistanceCull, DistanceToCP, Divide, DmeElement, DmeParticleSystemDefinition, DrawCircle, DummyEntity, EPSILON$2 as EPSILON, EmissiveMaterial, EmitContinuously, EmitInstantaneously, EmitNoise, Entity, EntityObserver, EntityObserverEventType, Environment, Equals, ExponentialDecay, EyeRefractMaterial, FLT_EPSILON, FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, FadeAndKill, FadeIn, FadeInSimple, FadeOut, FadeOutSimple, FileNameFromPath, FirstPersonControl, Float32BufferAttribute, FloatArrayNode, FontManager, FrameBufferTarget, Framebuffer, FullScreenQuad, GL_ALPHA, GL_ALWAYS, GL_ARRAY_BUFFER, GL_BACK, GL_BLEND, GL_BLUE, GL_BOOL, GL_BOOL_VEC2, GL_BOOL_VEC3, GL_BOOL_VEC4, GL_BYTE, GL_CCW, GL_CLAMP_TO_EDGE, GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT10, GL_COLOR_ATTACHMENT11, GL_COLOR_ATTACHMENT12, GL_COLOR_ATTACHMENT13, GL_COLOR_ATTACHMENT14, GL_COLOR_ATTACHMENT15, GL_COLOR_ATTACHMENT16, GL_COLOR_ATTACHMENT17, GL_COLOR_ATTACHMENT18, GL_COLOR_ATTACHMENT19, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT20, GL_COLOR_ATTACHMENT21, GL_COLOR_ATTACHMENT22, GL_COLOR_ATTACHMENT23, GL_COLOR_ATTACHMENT24, GL_COLOR_ATTACHMENT25, GL_COLOR_ATTACHMENT26, GL_COLOR_ATTACHMENT27, GL_COLOR_ATTACHMENT28, GL_COLOR_ATTACHMENT29, GL_COLOR_ATTACHMENT3, GL_COLOR_ATTACHMENT30, GL_COLOR_ATTACHMENT31, GL_COLOR_ATTACHMENT4, GL_COLOR_ATTACHMENT5, GL_COLOR_ATTACHMENT6, GL_COLOR_ATTACHMENT7, GL_COLOR_ATTACHMENT8, GL_COLOR_ATTACHMENT9, GL_COLOR_BUFFER_BIT, GL_CONSTANT_ALPHA, GL_CONSTANT_COLOR, GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, GL_CULL_FACE, GL_CW, GL_DEPTH24_STENCIL8, GL_DEPTH32F_STENCIL8, GL_DEPTH_ATTACHMENT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_COMPONENT, GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT32, GL_DEPTH_COMPONENT32F, GL_DEPTH_STENCIL, GL_DEPTH_TEST, GL_DITHER, GL_DRAW_FRAMEBUFFER, GL_DST_ALPHA, GL_DST_COLOR, GL_DYNAMIC_COPY, GL_DYNAMIC_DRAW, GL_DYNAMIC_READ, GL_ELEMENT_ARRAY_BUFFER, GL_EQUAL, GL_FALSE, GL_FLOAT, GL_FLOAT_32_UNSIGNED_INT_24_8_REV, GL_FLOAT_MAT2, GL_FLOAT_MAT2x3, GL_FLOAT_MAT2x4, GL_FLOAT_MAT3, GL_FLOAT_MAT3x2, GL_FLOAT_MAT3x4, GL_FLOAT_MAT4, GL_FLOAT_MAT4x2, GL_FLOAT_MAT4x3, GL_FLOAT_VEC2, GL_FLOAT_VEC3, GL_FLOAT_VEC4, GL_FRAGMENT_SHADER, GL_FRAMEBUFFER, GL_FRONT, GL_FRONT_AND_BACK, GL_FUNC_ADD, GL_FUNC_REVERSE_SUBTRACT, GL_FUNC_SUBTRACT, GL_GEQUAL, GL_GREATER, GL_GREEN, GL_HALF_FLOAT, GL_HALF_FLOAT_OES, GL_INT, GL_INT_SAMPLER_2D, GL_INT_SAMPLER_2D_ARRAY, GL_INT_SAMPLER_3D, GL_INT_SAMPLER_CUBE, GL_INT_VEC2, GL_INT_VEC3, GL_INT_VEC4, GL_INVALID_ENUM, GL_INVALID_OPERATION, GL_INVALID_VALUE, GL_LEQUAL, GL_LESS, GL_LINEAR, GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR_MIPMAP_NEAREST, GL_LINES, GL_LINE_LOOP, GL_LINE_STRIP, GL_LUMINANCE, GL_LUMINANCE_ALPHA, GL_MAX, GL_MAX_COLOR_ATTACHMENTS, GL_MAX_EXT, GL_MAX_RENDERBUFFER_SIZE, GL_MAX_VERTEX_ATTRIBS, GL_MIN, GL_MIN_EXT, GL_MIRRORED_REPEAT, GL_NEAREST, GL_NEAREST_MIPMAP_LINEAR, GL_NEAREST_MIPMAP_NEAREST, GL_NEVER, GL_NONE, GL_NOTEQUAL, GL_NO_ERROR, GL_ONE, GL_ONE_MINUS_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_COLOR, GL_ONE_MINUS_DST_ALPHA, GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA, GL_ONE_MINUS_SRC_COLOR, GL_OUT_OF_MEMORY, GL_PIXEL_PACK_BUFFER, GL_PIXEL_UNPACK_BUFFER, GL_POINTS, GL_POLYGON_OFFSET_FILL, GL_R16I, GL_R16UI, GL_R32I, GL_R32UI, GL_R8, GL_R8I, GL_R8UI, GL_R8_SNORM, GL_RASTERIZER_DISCARD, GL_READ_FRAMEBUFFER, GL_RED, GL_RENDERBUFFER, GL_REPEAT, GL_RG16I, GL_RG16UI, GL_RG32I, GL_RG32UI, GL_RG8, GL_RG8I, GL_RG8UI, GL_RGB, GL_RGB10, GL_RGB10_A2, GL_RGB10_A2UI, GL_RGB12, GL_RGB16, GL_RGB16I, GL_RGB16UI, GL_RGB32F, GL_RGB32I, GL_RGB4, GL_RGB5, GL_RGB565, GL_RGB5_A1, GL_RGB8, GL_RGBA, GL_RGBA12, GL_RGBA16, GL_RGBA16F, GL_RGBA16I, GL_RGBA16UI, GL_RGBA2, GL_RGBA32F, GL_RGBA32I, GL_RGBA32UI, GL_RGBA4, GL_RGBA8, GL_RGBA8I, GL_RGBA8UI, GL_SAMPLER_2D, GL_SAMPLER_2D_ARRAY, GL_SAMPLER_2D_ARRAY_SHADOW, GL_SAMPLER_2D_SHADOW, GL_SAMPLER_3D, GL_SAMPLER_CUBE, GL_SAMPLER_CUBE_SHADOW, GL_SAMPLE_ALPHA_TO_COVERAGE, GL_SAMPLE_COVERAGE, GL_SCISSOR_TEST, GL_SHORT, GL_SRC_ALPHA, GL_SRC_ALPHA_SATURATE, GL_SRC_COLOR, GL_SRGB, GL_SRGB8, GL_SRGB8_ALPHA8, GL_SRGB_ALPHA, GL_STACK_OVERFLOW, GL_STACK_UNDERFLOW, GL_STATIC_COPY, GL_STATIC_DRAW, GL_STATIC_READ, GL_STENCIL_ATTACHMENT, GL_STENCIL_BUFFER_BIT, GL_STENCIL_INDEX8, GL_STENCIL_TEST, GL_STREAM_COPY, GL_STREAM_DRAW, GL_STREAM_READ, GL_TEXTURE0, GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_3D, GL_TEXTURE_BASE_LEVEL, GL_TEXTURE_COMPARE_FUNC, GL_TEXTURE_COMPARE_MODE, GL_TEXTURE_CUBE_MAP, GL_TEXTURE_CUBE_MAP_NEGATIVE_X, GL_TEXTURE_CUBE_MAP_NEGATIVE_Y, GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, GL_TEXTURE_CUBE_MAP_POSITIVE_X, GL_TEXTURE_CUBE_MAP_POSITIVE_Y, GL_TEXTURE_CUBE_MAP_POSITIVE_Z, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MAX_LEVEL, GL_TEXTURE_MAX_LOD, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MIN_LOD, GL_TEXTURE_WRAP_R, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TRANSFORM_FEEDBACK_BUFFER, GL_TRIANGLES, GL_TRIANGLE_FAN, GL_TRIANGLE_STRIP, GL_TRUE, GL_UNIFORM_BUFFER, GL_UNPACK_COLORSPACE_CONVERSION_WEBGL, GL_UNPACK_FLIP_Y_WEBGL, GL_UNPACK_PREMULTIPLY_ALPHA_WEBGL, GL_UNSIGNED_BYTE, GL_UNSIGNED_INT, GL_UNSIGNED_INT_10F_11F_11F_REV, GL_UNSIGNED_INT_24_8, GL_UNSIGNED_INT_2_10_10_10_REV, GL_UNSIGNED_INT_5_9_9_9_REV, GL_UNSIGNED_INT_SAMPLER_2D, GL_UNSIGNED_INT_SAMPLER_2D_ARRAY, GL_UNSIGNED_INT_SAMPLER_3D, GL_UNSIGNED_INT_SAMPLER_CUBE, GL_UNSIGNED_INT_VEC2, GL_UNSIGNED_INT_VEC3, GL_UNSIGNED_INT_VEC4, GL_UNSIGNED_SHORT, GL_UNSIGNED_SHORT_4_4_4_4, GL_UNSIGNED_SHORT_5_5_5_1, GL_UNSIGNED_SHORT_5_6_5, GL_VERTEX_ARRAY, GL_VERTEX_SHADER, GL_ZERO, GRIDCELL, GaussianNoiseProxy, GrainPass, Graphics, GraphicsEvents, Grid, GridMaterial, Group, HALF_PI, HeartbeatScale, HitboxHelper, Includes, InheritFromParentParticles, InitFloat, InitFromCPSnapshot, InitSkinnedPositionFromCPSnapshot, InitVec, InitialVelocityNoise, InstantaneousEmitter, IntArrayNode, IntProxy, InterpolateRadius, Intersection, Invis, InvulnLevelProxy, ItemTintColor, JSONLoader, KeepOnlyLastChild, Kv3Array, Kv3Element, Kv3File, Kv3Flag, Kv3Type, Kv3Value, KvElement, KvReader, LerpEndCapScalar, LessOrEqualProxy, LifespanDecay$1 as LifespanDecay, LifetimeFromSequence, LifetimeRandom, Light, LightMappedGenericMaterial, LightShadow, Line, LineMaterial, LineSegments, LinearBezierCurve, LinearRamp, LockToBone$1 as LockToBone, LoopSubdivision, MATERIAL_BLENDING_NONE, MATERIAL_BLENDING_NORMAL, MATERIAL_CULLING_BACK, MATERIAL_CULLING_FRONT, MATERIAL_CULLING_FRONT_AND_BACK, MATERIAL_CULLING_NONE, MAX_FLOATS, MOUSE, MaintainEmitter, MaintainSequentialPath, ManifestRepository, Manipulator, MapEntities, MateriaParameter, MateriaParameterType, Material, MaterialColorMode, MemoryCacheRepository, MemoryRepository, MergeRepository, Mesh, MeshBasicMaterial, MeshBasicPbrMaterial, MeshFlatMaterial, MeshPhongMaterial, Metaball, Metaballs, ModelGlowColor, ModelLoader, MovementBasic, MovementLocktoControlPoint, MovementMaxVelocity, MovementRigidAttachToCP$1 as MovementRigidAttachToCP, MovementRotateParticleAroundAxis$1 as MovementRotateParticleAroundAxis, Multiply, NoParentRotation, Node, NodeEventType, NodeImageEditor, NodeImageEditorGui, NodeImageEditorMaterial, NodeParamOrigin, Noise, NoiseEmitter, NormalAlignToCP, NormalLock, NormalOffset, NormalizeVector, OBJImporter, ONE_EPS, ObjExporter, OldMoviePass, OrbitControl, OrbitGizmo, OrientTo2dDirection, OscillateScalar$1 as OscillateScalar, OscillateScalarSimple, OscillateVector$1 as OscillateVector, OutlinePass, OverrideRepository, PI, PalettePass, ParametersNode, ParticleRandomFloat, ParticleRandomVec3, Pass, PassParameterEvents, Path, PathPrefixRepository, PinParticleToCP, PixelatePass, Plane, PlaneCull, PointLight, PointLightHelper, PositionAlongPathRandom, PositionAlongPathSequential, PositionFromParentParticles$1 as PositionFromParentParticles, PositionLock, PositionModifyOffsetRandom, PositionOffset, PositionOnModelRandom, PositionWarp, PositionWithinBoxRandom, PositionWithinSphereRandom, Program, Properties, Property, PropertyType, ProxyManager, AttractToControlPoint$1 as PullTowardsControlPoint, QuadraticBezierCurve, RAD_TO_DEG, RadiusFromCPObject, RadiusRandom, RadiusScale, RampScalarLinear, RampScalarLinearSimple, RampScalarSpline, RandomColor, RandomFloat, RandomFloatExp, RandomForce$1 as RandomForce, RandomSecondSequence, RandomSequence, RandomVectorInUnitSphere, RandomYawFlip, Ray, RayTracingPass, Raycaster, Raytracer, RefractMaterial, RemGenerator, RemapCPOrientationToRotations, RemapCPSpeedToCP, RemapCPtoScalar, RemapCPtoVector, RemapControlPointDirectionToVector, RemapControlPointToScalar, RemapControlPointToVector, RemapDistanceToControlPointToScalar, RemapDistanceToControlPointToVector, RemapInitialScalar, RemapNoiseToScalar, RemapParticleCountToScalar, RemapScalar, RemapScalarToVector, RemapSpeed, RemapSpeedtoCP, RemapValClamped, RemapValClampedBias, RenderAnimatedSprites, RenderBlobs, RenderBufferInternalFormat, RenderDeferredLight, RenderFace, RenderModels, RenderPass, RenderRope, RenderRopes, RenderScreenVelocityRotate, RenderSpriteTrail, RenderSprites, RenderTarget, RenderTargetViewer, RenderTrails, Renderbuffer, RepeatedTriggerChildGroup, Repositories, RepositoryEntry, RepositoryError, Retarget, RetargetControl, RetargetMode, RgbeImporter, Rig, RingWave, RotationBasic, RotationControl, RotationRandom, RotationSpeedRandom, RotationSpinRoll, RotationSpinYaw, RotationYawFlipRandom, RotationYawRandom, SOURCE2_DEFAULT_BODY_GROUP, SOURCE2_DEFAULT_RADIUS, SaturatePass, Scene, SceneExplorer, SceneNode, Select, SelectFirstIfNonZero, SequenceLifeTime, SequenceRandom, SetCPOrientationToGroundNormal, SetChildControlPointsFromParticlePositions, SetControlPointFromObjectScale, SetControlPointOrientation, SetControlPointPositions$1 as SetControlPointPositions, SetControlPointToCenter, SetControlPointToParticlesCenter, SetControlPointToPlayer, SetControlPointsToModelParticles, SetFloat, SetParentControlPointsToChildCP, SetPerChildControlPoint, SetRandomControlPointPosition, SetRigidAttachment, SetSingleControlPointPosition, SetToCP, SetVec, ShaderDebugMode, ShaderEditor, ShaderManager, ShaderMaterial, ShaderPrecision, ShaderQuality, ShaderToyMaterial, ShaderType, Shaders, ShadowMap, SimpleSpline, Sine, SkeletalMesh, Skeleton, SkeletonHelper, SketchPass, SnapshotRigidSkinToBones, Source1BspLoader, Source1DampenToCP, Source1Material, Source1MaterialManager, Source1MdlLoader, Source1ModelInstance, Source1ModelManager, Multiply$1 as Source1Multiply, Source1ParticleControler, Source1ParticleOperators, Source1ParticleSystem, Source1PbrMaterial, Source1PcfLoader, Source1SoundManager, Source1TextureManager, Source1VmtLoader, Source1Vtf, Source1VtxLoader, Source1VvdLoader, Source2CablesMaterial, Source2ColorCorrection, Source2Crystal, Source2CsgoCharacter, Source2CsgoComplex, Source2CsgoEffects, Source2CsgoEnvironment, Source2CsgoEnvironmentBlend, Source2CsgoFoliage, Source2CsgoGlass, Source2CsgoSimple, Source2CsgoStaticOverlay, Source2CsgoUnlitGeneric, Source2CsgoVertexLitGeneric, Source2CsgoWeapon, Source2CsgoWeaponStattrak, Source2EnvironmentBlend, Source2Error, Source2File, Source2FileLoader, Source2Generic, Source2GlobalLitSimple, Source2GrassTile, Source2Hero, Source2HeroFluid, Source2IceSurfaceDotaMaterial, LifespanDecay as Source2LifespanDecay, Source2LiquidFx, LockToBone as Source2LockToBone, Source2Material, Source2MaterialManager, Source2ModelInstance, Source2ModelLoader, Source2ModelManager, MovementRotateParticleAroundAxis as Source2MovementRotateParticleAroundAxis, OscillateScalar as Source2OscillateScalar, OscillateVector as Source2OscillateVector, Source2Panorama, Source2PanoramaFancyQuad, Source2ParticleLoader, Source2ParticleManager, Source2ParticlePathParams, Source2ParticleSystem, Source2Pbr, Source2PhyscisWireframe, Source2ProjectedDotaMaterial, RandomForce as Source2RandomForce, Source2RefractMaterial, SetControlPointPositions as Source2SetControlPointPositions, Source2Sky, Source2SnapshotLoader, Source2SpringMeteor, Source2SpriteCard, Source2StickersMaterial, Source2TextureManager, TwistAroundAxis as Source2TwistAroundAxis, Source2UI, Source2Unlit, VelocityRandom as Source2VelocityRandom, Source2VrBlackUnlit, Source2VrComplex, Source2VrEyeball, Source2VrGlass, Source2VrMonitor, Source2VrSimple, Source2VrSimple2WayBlend, Source2VrSimple3LayerParallax, Source2VrSkin, Source2VrXenFoliage, SourceBSP, SourceModel, SourcePCF, Sphere, Spin, SpinUpdate, SpotLight, SpotLightHelper, SpriteCardMaterial, SpriteMaterial, SpriteSheet, SpriteSheetCoord, SpriteSheetFrame, SpriteSheetSequence, SpyInvis, StatTrakDigit, StatTrakIllum, StickybombGlowColor, StorageRepository, Subtract, TAU, TEXTUREFLAGS_ALL_MIPS, TEXTUREFLAGS_ANISOTROPIC, TEXTUREFLAGS_BORDER, TEXTUREFLAGS_CLAMPS, TEXTUREFLAGS_CLAMPT, TEXTUREFLAGS_CLAMPU, TEXTUREFLAGS_DEPTHRENDERTARGET, TEXTUREFLAGS_EIGHTBITALPHA, TEXTUREFLAGS_ENVMAP, TEXTUREFLAGS_HINT_DXT5, TEXTUREFLAGS_NODEBUGOVERRIDE, TEXTUREFLAGS_NODEPTHBUFFER, TEXTUREFLAGS_NOLOD, TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_NORMAL, TEXTUREFLAGS_ONEBITALPHA, TEXTUREFLAGS_POINTSAMPLE, TEXTUREFLAGS_PROCEDURAL, TEXTUREFLAGS_RENDERTARGET, TEXTUREFLAGS_SINGLECOPY, TEXTUREFLAGS_SRGB, TEXTUREFLAGS_SSBUMP, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_UNUSED_01000000, TEXTUREFLAGS_UNUSED_40000000, TEXTUREFLAGS_UNUSED_80000000, TEXTUREFLAGS_VERTEXTEXTURE, TEXTURE_FORMAT_COMPRESSED_BPTC, TEXTURE_FORMAT_COMPRESSED_RGBA_BC4, TEXTURE_FORMAT_COMPRESSED_RGBA_BC5, TEXTURE_FORMAT_COMPRESSED_RGBA_BC7, TEXTURE_FORMAT_COMPRESSED_RGBA_DXT1, TEXTURE_FORMAT_COMPRESSED_RGBA_DXT3, TEXTURE_FORMAT_COMPRESSED_RGBA_DXT5, TEXTURE_FORMAT_COMPRESSED_RGB_DXT1, TEXTURE_FORMAT_COMPRESSED_RGTC, TEXTURE_FORMAT_COMPRESSED_S3TC, TEXTURE_FORMAT_UNCOMPRESSED, TEXTURE_FORMAT_UNCOMPRESSED_BGRA8888, TEXTURE_FORMAT_UNCOMPRESSED_R8, TEXTURE_FORMAT_UNCOMPRESSED_RGB, TEXTURE_FORMAT_UNCOMPRESSED_RGBA, TEXTURE_FORMAT_UNKNOWN, TRIANGLE, TWO_PI, Target, Text2D, Text3D, Texture, TextureFactoryEventTarget, TextureFormat, TextureLookup, TextureManager, TextureMapping, TextureScroll, TextureTarget, TextureTransform, TextureType, Timeline, TimelineChannel, TimelineClip, TimelineElement, TimelineElementType, TimelineGroup, ToneMapping, TrailLengthRandom, TranslationControl, Triangles, TwistAroundAxis$1 as TwistAroundAxis, Uint16BufferAttribute, Uint32BufferAttribute, Uint8BufferAttribute, UniformNoiseProxy, UnlitGenericMaterial, UnlitTwoTextureMaterial, VTEX_TO_INTERNAL_IMAGE_FORMAT, VcdParser, Vec3Middle, VectorNoise, VelocityNoise, VelocityRandom$1 as VelocityRandom, VertexLitGenericMaterial, Viewport, VpkRepository, WaterLod, WaterMaterial, WeaponDecalMaterial, WeaponInvis, WeaponLabelText, WeaponSkin, WebGLRenderingState, WebGLShaderSource, WebGLStats, WebGPUInternal, WebRepository, Wireframe, World, WorldVertexTransitionMaterial, YellowLevel, ZipRepository, Zstd, addIncludeSource, addWgslInclude, ceilPowerOfTwo, checkRepositoryName, clamp$1 as clamp, cleanupFilename, createPassParameterUi, createTexture, customFetch, decodeLz4, degToRad, deleteTexture, exportToBinaryFBX, fillCheckerTexture, fillFlatTexture, fillFlatTextureWebGL, fillNoiseTexture, fillTextureWithImage, flipPixelArray, generateRandomUUID, getCurrentTexture, getHelper, getIncludeList, getIncludeSource, getLoader, getRandomInt, getSceneExplorer, getTextureData, getWebGPUBytesPerRow, getWebGPUData, getWebGPUFormat, imageDataToImage, initRandomFloats, initWebGPUConst, isNumeric, lerp, loadAnimGroup, logGPUBuffers, ortho, pcfToSTring, polygonise, pow2, quatFromEulerRad, quatToEuler, quatToEulerDeg, radToDeg, registerLoader, renderParticles, sanitizeRepositoryName, setClipSpaceWebGPU, setCustomIncludeSource, setFetchFunction, setRenderParticles, setTextureFactoryContext, smartRound, stringToQuat, stringToVec3, trackGPUBuffers, trackWebGLTextures, vec3ClampScalar, vec3RandomBox };
+export { Abs, Add, AgeNoise, AlphaFadeAndDecay, AlphaFadeInRandom, AlphaFadeOutRandom, AlphaRandom, AmbientLight, AnimatedTexture, AnimatedTextureProxy, AnimatedWeaponSheen, ApplySticker, Arrow, Attachment, AttractToControlPoint, AudioGroup, AudioMixer, BackGround, BasicMovement, BeamBufferGeometry, BeamSegment, BenefactorLevel, Bias, BlendingEquation, BlendingFactor, BlendingFactorWebGPU, BlendingMode, Bone, BoundingBox, BoundingBoxHelper, Box, BufferAttribute, BufferGeometry, BuildingInvis, BuildingRescueLevel, BurnLevel, CDmxAttributeType, CDmxElement, COLLISION_GROUP_DEBRIS, COLLISION_GROUP_NONE, CPVelocityForce, CParticleSystemDefinition, Camera, CameraControl, CameraFrustum, CameraProjection, CanvasAttributes, CanvasLayout, CanvasUi, CanvasUiType, CanvasView, CharacterMaterial, ChoreographiesManager, Choreography, ChoreographyEventType, Circle, Clamp, ClampScalar, ClearPass, CollisionViaTraces, Color, ColorBackground, ColorFade, ColorInterpolate, ColorRandom, ColorSpace, CombineAdd, CombineLerp, CommunityWeapon, Composer, Cone, ConstrainDistance, ConstrainDistanceToControlPoint, ConstrainDistanceToPathBetweenTwoControlPoints, ContinuousEmitter, ControlPoint, CopyPass, CreateFromParentParticles, CreateOnModel, CreateOnModelAtHeight, CreateSequentialPath, CreateWithinBox, CreateWithinSphere, CreationNoise, CrosshatchPass, CubeBackground, CubeEnvironment, CubeTexture, CubicBezierCurve, CustomHeroMaterial, CustomSteamImageOnModel, CustomWeaponMaterial, Cylinder, DEFAULT_GROUP_ID, DEFAULT_MAX_PARTICLES$1 as DEFAULT_MAX_PARTICLES, DEFAULT_TEXTURE_SIZE, DEG_TO_RAD, DampenToCP, Decal, DecompressLZMA, Detex, DistanceCull, DistanceToCP, Divide, DmeElement, DmeParticleSystemDefinition, DrawCircle, DummyEntity, EPSILON$2 as EPSILON, EmissiveMaterial, EmitContinuously, EmitInstantaneously, EmitNoise, Entity, EntityObserver, EntityObserverEventType, Environment, Equals, ExponentialDecay, EyeRefractMaterial, FLT_EPSILON, FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, FadeAndKill, FadeIn, FadeInSimple, FadeOut, FadeOutSimple, FileNameFromPath, FirstPersonControl, Float32BufferAttribute, FloatArrayNode, FontManager, FrameBufferTarget, Framebuffer, FullScreenQuad, GL_ALPHA, GL_ALWAYS, GL_ARRAY_BUFFER, GL_BACK, GL_BLEND, GL_BLUE, GL_BOOL, GL_BOOL_VEC2, GL_BOOL_VEC3, GL_BOOL_VEC4, GL_BYTE, GL_CCW, GL_CLAMP_TO_EDGE, GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT10, GL_COLOR_ATTACHMENT11, GL_COLOR_ATTACHMENT12, GL_COLOR_ATTACHMENT13, GL_COLOR_ATTACHMENT14, GL_COLOR_ATTACHMENT15, GL_COLOR_ATTACHMENT16, GL_COLOR_ATTACHMENT17, GL_COLOR_ATTACHMENT18, GL_COLOR_ATTACHMENT19, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT20, GL_COLOR_ATTACHMENT21, GL_COLOR_ATTACHMENT22, GL_COLOR_ATTACHMENT23, GL_COLOR_ATTACHMENT24, GL_COLOR_ATTACHMENT25, GL_COLOR_ATTACHMENT26, GL_COLOR_ATTACHMENT27, GL_COLOR_ATTACHMENT28, GL_COLOR_ATTACHMENT29, GL_COLOR_ATTACHMENT3, GL_COLOR_ATTACHMENT30, GL_COLOR_ATTACHMENT31, GL_COLOR_ATTACHMENT4, GL_COLOR_ATTACHMENT5, GL_COLOR_ATTACHMENT6, GL_COLOR_ATTACHMENT7, GL_COLOR_ATTACHMENT8, GL_COLOR_ATTACHMENT9, GL_COLOR_BUFFER_BIT, GL_CONSTANT_ALPHA, GL_CONSTANT_COLOR, GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, GL_CULL_FACE, GL_CW, GL_DEPTH24_STENCIL8, GL_DEPTH32F_STENCIL8, GL_DEPTH_ATTACHMENT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_COMPONENT, GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT32, GL_DEPTH_COMPONENT32F, GL_DEPTH_STENCIL, GL_DEPTH_TEST, GL_DITHER, GL_DRAW_FRAMEBUFFER, GL_DST_ALPHA, GL_DST_COLOR, GL_DYNAMIC_COPY, GL_DYNAMIC_DRAW, GL_DYNAMIC_READ, GL_ELEMENT_ARRAY_BUFFER, GL_EQUAL, GL_FALSE, GL_FLOAT, GL_FLOAT_32_UNSIGNED_INT_24_8_REV, GL_FLOAT_MAT2, GL_FLOAT_MAT2x3, GL_FLOAT_MAT2x4, GL_FLOAT_MAT3, GL_FLOAT_MAT3x2, GL_FLOAT_MAT3x4, GL_FLOAT_MAT4, GL_FLOAT_MAT4x2, GL_FLOAT_MAT4x3, GL_FLOAT_VEC2, GL_FLOAT_VEC3, GL_FLOAT_VEC4, GL_FRAGMENT_SHADER, GL_FRAMEBUFFER, GL_FRONT, GL_FRONT_AND_BACK, GL_FUNC_ADD, GL_FUNC_REVERSE_SUBTRACT, GL_FUNC_SUBTRACT, GL_GEQUAL, GL_GREATER, GL_GREEN, GL_HALF_FLOAT, GL_HALF_FLOAT_OES, GL_INT, GL_INT_SAMPLER_2D, GL_INT_SAMPLER_2D_ARRAY, GL_INT_SAMPLER_3D, GL_INT_SAMPLER_CUBE, GL_INT_VEC2, GL_INT_VEC3, GL_INT_VEC4, GL_INVALID_ENUM, GL_INVALID_OPERATION, GL_INVALID_VALUE, GL_LEQUAL, GL_LESS, GL_LINEAR, GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR_MIPMAP_NEAREST, GL_LINES, GL_LINE_LOOP, GL_LINE_STRIP, GL_LUMINANCE, GL_LUMINANCE_ALPHA, GL_MAX, GL_MAX_COLOR_ATTACHMENTS, GL_MAX_EXT, GL_MAX_RENDERBUFFER_SIZE, GL_MAX_VERTEX_ATTRIBS, GL_MIN, GL_MIN_EXT, GL_MIRRORED_REPEAT, GL_NEAREST, GL_NEAREST_MIPMAP_LINEAR, GL_NEAREST_MIPMAP_NEAREST, GL_NEVER, GL_NONE, GL_NOTEQUAL, GL_NO_ERROR, GL_ONE, GL_ONE_MINUS_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_COLOR, GL_ONE_MINUS_DST_ALPHA, GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA, GL_ONE_MINUS_SRC_COLOR, GL_OUT_OF_MEMORY, GL_PIXEL_PACK_BUFFER, GL_PIXEL_UNPACK_BUFFER, GL_POINTS, GL_POLYGON_OFFSET_FILL, GL_R16I, GL_R16UI, GL_R32I, GL_R32UI, GL_R8, GL_R8I, GL_R8UI, GL_R8_SNORM, GL_RASTERIZER_DISCARD, GL_READ_FRAMEBUFFER, GL_RED, GL_RENDERBUFFER, GL_REPEAT, GL_RG16I, GL_RG16UI, GL_RG32I, GL_RG32UI, GL_RG8, GL_RG8I, GL_RG8UI, GL_RGB, GL_RGB10, GL_RGB10_A2, GL_RGB10_A2UI, GL_RGB12, GL_RGB16, GL_RGB16I, GL_RGB16UI, GL_RGB32F, GL_RGB32I, GL_RGB4, GL_RGB5, GL_RGB565, GL_RGB5_A1, GL_RGB8, GL_RGBA, GL_RGBA12, GL_RGBA16, GL_RGBA16F, GL_RGBA16I, GL_RGBA16UI, GL_RGBA2, GL_RGBA32F, GL_RGBA32I, GL_RGBA32UI, GL_RGBA4, GL_RGBA8, GL_RGBA8I, GL_RGBA8UI, GL_SAMPLER_2D, GL_SAMPLER_2D_ARRAY, GL_SAMPLER_2D_ARRAY_SHADOW, GL_SAMPLER_2D_SHADOW, GL_SAMPLER_3D, GL_SAMPLER_CUBE, GL_SAMPLER_CUBE_SHADOW, GL_SAMPLE_ALPHA_TO_COVERAGE, GL_SAMPLE_COVERAGE, GL_SCISSOR_TEST, GL_SHORT, GL_SRC_ALPHA, GL_SRC_ALPHA_SATURATE, GL_SRC_COLOR, GL_SRGB, GL_SRGB8, GL_SRGB8_ALPHA8, GL_SRGB_ALPHA, GL_STACK_OVERFLOW, GL_STACK_UNDERFLOW, GL_STATIC_COPY, GL_STATIC_DRAW, GL_STATIC_READ, GL_STENCIL_ATTACHMENT, GL_STENCIL_BUFFER_BIT, GL_STENCIL_INDEX8, GL_STENCIL_TEST, GL_STREAM_COPY, GL_STREAM_DRAW, GL_STREAM_READ, GL_TEXTURE0, GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_3D, GL_TEXTURE_BASE_LEVEL, GL_TEXTURE_COMPARE_FUNC, GL_TEXTURE_COMPARE_MODE, GL_TEXTURE_CUBE_MAP, GL_TEXTURE_CUBE_MAP_NEGATIVE_X, GL_TEXTURE_CUBE_MAP_NEGATIVE_Y, GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, GL_TEXTURE_CUBE_MAP_POSITIVE_X, GL_TEXTURE_CUBE_MAP_POSITIVE_Y, GL_TEXTURE_CUBE_MAP_POSITIVE_Z, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MAX_LEVEL, GL_TEXTURE_MAX_LOD, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MIN_LOD, GL_TEXTURE_WRAP_R, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TRANSFORM_FEEDBACK_BUFFER, GL_TRIANGLES, GL_TRIANGLE_FAN, GL_TRIANGLE_STRIP, GL_TRUE, GL_UNIFORM_BUFFER, GL_UNPACK_COLORSPACE_CONVERSION_WEBGL, GL_UNPACK_FLIP_Y_WEBGL, GL_UNPACK_PREMULTIPLY_ALPHA_WEBGL, GL_UNSIGNED_BYTE, GL_UNSIGNED_INT, GL_UNSIGNED_INT_10F_11F_11F_REV, GL_UNSIGNED_INT_24_8, GL_UNSIGNED_INT_2_10_10_10_REV, GL_UNSIGNED_INT_5_9_9_9_REV, GL_UNSIGNED_INT_SAMPLER_2D, GL_UNSIGNED_INT_SAMPLER_2D_ARRAY, GL_UNSIGNED_INT_SAMPLER_3D, GL_UNSIGNED_INT_SAMPLER_CUBE, GL_UNSIGNED_INT_VEC2, GL_UNSIGNED_INT_VEC3, GL_UNSIGNED_INT_VEC4, GL_UNSIGNED_SHORT, GL_UNSIGNED_SHORT_4_4_4_4, GL_UNSIGNED_SHORT_5_5_5_1, GL_UNSIGNED_SHORT_5_6_5, GL_VERTEX_ARRAY, GL_VERTEX_SHADER, GL_ZERO, GRIDCELL, GaussianNoiseProxy, GrainPass, Graphics, GraphicsEvents, Grid, GridMaterial, Group, HALF_PI, HeartbeatScale, HitboxHelper, Includes, InheritFromParentParticles, InitFloat, InitFromCPSnapshot, InitSkinnedPositionFromCPSnapshot, InitVec, InitialVelocityNoise, InstantaneousEmitter, IntArrayNode, IntProxy, InterpolateRadius, Intersection, Invis, InvulnLevelProxy, ItemTintColor, JSONLoader, KeepOnlyLastChild, Kv3Array, Kv3Element, Kv3File, Kv3Flag, Kv3Type, Kv3Value, KvElement, KvReader, LerpEndCapScalar, LessOrEqualProxy, LifespanDecay$1 as LifespanDecay, LifetimeFromSequence, LifetimeRandom, Light, LightMappedGenericMaterial, LightShadow, Line, LineMaterial, LineSegments, LinearBezierCurve, LinearRamp, LockToBone$1 as LockToBone, LoopSubdivision, MATERIAL_BLENDING_NONE, MATERIAL_BLENDING_NORMAL, MATERIAL_CULLING_BACK, MATERIAL_CULLING_FRONT, MATERIAL_CULLING_FRONT_AND_BACK, MATERIAL_CULLING_NONE, MAX_FLOATS, MOUSE, MaintainEmitter, MaintainSequentialPath, ManifestRepository, Manipulator, MapEntities, MateriaParameter, MateriaParameterType, Material, MaterialColorMode, MemoryCacheRepository, MemoryRepository, MergeRepository, Mesh, MeshBasicMaterial, MeshBasicPbrMaterial, MeshFlatMaterial, MeshPhongMaterial, Metaball, Metaballs, ModelGlowColor, ModelLoader, MovementBasic, MovementLocktoControlPoint, MovementMaxVelocity, MovementRigidAttachToCP$1 as MovementRigidAttachToCP, MovementRotateParticleAroundAxis$1 as MovementRotateParticleAroundAxis, Multiply, NoParentRotation, Node, NodeEventType, NodeImageEditor, NodeImageEditorGui, NodeImageEditorMaterial, NodeParamOrigin, Noise, NoiseEmitter, NormalAlignToCP, NormalLock, NormalOffset, NormalizeVector, OBJImporter, ONE_EPS, ObjExporter, OldMoviePass, OrbitControl, OrbitGizmo, OrientTo2dDirection, OscillateScalar$1 as OscillateScalar, OscillateScalarSimple, OscillateVector$1 as OscillateVector, OutlinePass, OverrideRepository, PI, PalettePass, ParametersNode, ParticleRandomFloat, ParticleRandomVec3, Pass, PassParameterEvents, Path, PathPrefixRepository, PinParticleToCP, PixelatePass, Plane, PlaneCull, PointLight, PointLightHelper, PositionAlongPathRandom, PositionAlongPathSequential, PositionFromParentParticles$1 as PositionFromParentParticles, PositionLock, PositionModifyOffsetRandom, PositionOffset, PositionOnModelRandom, PositionWarp, PositionWithinBoxRandom, PositionWithinSphereRandom, Program, Properties, Property, PropertyType, ProxyManager, AttractToControlPoint$1 as PullTowardsControlPoint, QuadraticBezierCurve, RAD_TO_DEG, RadiusFromCPObject, RadiusRandom, RadiusScale, RampScalarLinear, RampScalarLinearSimple, RampScalarSpline, RandomColor, RandomFloat, RandomFloatExp, RandomForce$1 as RandomForce, RandomSecondSequence, RandomSequence, RandomVectorInUnitSphere, RandomYawFlip, Ray, RayTracingPass, Raycaster, Raytracer, RefractMaterial, RemGenerator, RemapCPOrientationToRotations, RemapCPSpeedToCP, RemapCPtoScalar, RemapCPtoVector, RemapControlPointDirectionToVector, RemapControlPointToScalar, RemapControlPointToVector, RemapDistanceToControlPointToScalar, RemapDistanceToControlPointToVector, RemapInitialScalar, RemapNoiseToScalar, RemapParticleCountToScalar, RemapScalar, RemapScalarToVector, RemapSpeed, RemapSpeedtoCP, RemapValClamped, RemapValClampedBias, RenderAnimatedSprites, RenderBlobs, RenderBufferInternalFormat, RenderDeferredLight, RenderFace, RenderModels, RenderPass, RenderRope, RenderRopes, RenderScreenVelocityRotate, RenderSpriteTrail, RenderSprites, RenderTarget, RenderTargetViewer, RenderTrails, Renderbuffer, RepeatedTriggerChildGroup, Repositories, RepositoryEntry, RepositoryError, Retarget, RetargetControl, RetargetMode, RgbeImporter, Rig, RingWave, RotationBasic, RotationControl, RotationRandom, RotationSpeedRandom, RotationSpinRoll, RotationSpinYaw, RotationYawFlipRandom, RotationYawRandom, SOURCE2_DEFAULT_BODY_GROUP, SOURCE2_DEFAULT_RADIUS, SaturatePass, Scene, SceneExplorer, SceneNode, Select, SelectFirstIfNonZero, SequenceLifeTime, SequenceRandom, SetCPOrientationToGroundNormal, SetChildControlPointsFromParticlePositions, SetControlPointFromObjectScale, SetControlPointOrientation, SetControlPointPositions$1 as SetControlPointPositions, SetControlPointToCenter, SetControlPointToParticlesCenter, SetControlPointToPlayer, SetControlPointsToModelParticles, SetFloat, SetParentControlPointsToChildCP, SetPerChildControlPoint, SetRandomControlPointPosition, SetRigidAttachment, SetSingleControlPointPosition, SetToCP, SetVec, ShaderDebugMode, ShaderEditor, ShaderManager, ShaderMaterial, ShaderPrecision, ShaderQuality, ShaderToyMaterial, ShaderType, Shaders, ShadowMap, SimpleSpline, Sine, SkeletalMesh, Skeleton, SkeletonHelper, SketchPass, SnapshotRigidSkinToBones, Source1BspLoader, Source1DampenToCP, Source1Material, Source1MaterialManager, Source1MdlLoader, Source1ModelInstance, Source1ModelManager, Multiply$1 as Source1Multiply, Source1ParticleControler, Source1ParticleOperators, Source1ParticleSystem, Source1PbrMaterial, Source1PcfLoader, Source1SoundManager, Source1TextureManager, Source1VmtLoader, Source1Vtf, Source1VtxLoader, Source1VvdLoader, Source2CablesMaterial, Source2ColorCorrection, Source2Crystal, Source2CsgoCharacter, Source2CsgoComplex, Source2CsgoEffects, Source2CsgoEnvironment, Source2CsgoEnvironmentBlend, Source2CsgoFoliage, Source2CsgoGlass, Source2CsgoSimple, Source2CsgoStaticOverlay, Source2CsgoUnlitGeneric, Source2CsgoVertexLitGeneric, Source2CsgoWeapon, Source2CsgoWeaponStattrak, Source2EnvironmentBlend, Source2Error, Source2File, Source2FileLoader, Source2Generic, Source2GlobalLitSimple, Source2GrassTile, Source2Hero, Source2HeroFluid, Source2IceSurfaceDotaMaterial, LifespanDecay as Source2LifespanDecay, Source2LiquidFx, LockToBone as Source2LockToBone, Source2Material, Source2MaterialManager, Source2ModelInstance, Source2ModelLoader, Source2ModelManager, MovementRotateParticleAroundAxis as Source2MovementRotateParticleAroundAxis, OscillateScalar as Source2OscillateScalar, OscillateVector as Source2OscillateVector, Source2Panorama, Source2PanoramaFancyQuad, Source2ParticleLoader, Source2ParticleManager, Source2ParticlePathParams, Source2ParticleSystem, Source2Pbr, Source2PhyscisWireframe, Source2ProjectedDotaMaterial, RandomForce as Source2RandomForce, Source2RefractMaterial, SetControlPointPositions as Source2SetControlPointPositions, Source2Sky, Source2SnapshotLoader, Source2SpringMeteor, Source2SpriteCard, Source2StickersMaterial, Source2TextureManager, TwistAroundAxis as Source2TwistAroundAxis, Source2UI, Source2Unlit, VelocityRandom as Source2VelocityRandom, Source2VrBlackUnlit, Source2VrComplex, Source2VrEyeball, Source2VrGlass, Source2VrMonitor, Source2VrSimple, Source2VrSimple2WayBlend, Source2VrSimple3LayerParallax, Source2VrSkin, Source2VrXenFoliage, SourceBSP, SourceModel, SourcePCF, Sphere, Spin, SpinUpdate, SpotLight, SpotLightHelper, SpriteCardMaterial, SpriteMaterial, SpriteSheet, SpriteSheetCoord, SpriteSheetFrame, SpriteSheetSequence, SpyInvis, StatTrakDigit, StatTrakIllum, StickybombGlowColor, StorageRepository, Subtract, TAU, TEXTUREFLAGS_ALL_MIPS, TEXTUREFLAGS_ANISOTROPIC, TEXTUREFLAGS_BORDER, TEXTUREFLAGS_CLAMPS, TEXTUREFLAGS_CLAMPT, TEXTUREFLAGS_CLAMPU, TEXTUREFLAGS_DEPTHRENDERTARGET, TEXTUREFLAGS_EIGHTBITALPHA, TEXTUREFLAGS_ENVMAP, TEXTUREFLAGS_HINT_DXT5, TEXTUREFLAGS_NODEBUGOVERRIDE, TEXTUREFLAGS_NODEPTHBUFFER, TEXTUREFLAGS_NOLOD, TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_NORMAL, TEXTUREFLAGS_ONEBITALPHA, TEXTUREFLAGS_POINTSAMPLE, TEXTUREFLAGS_PROCEDURAL, TEXTUREFLAGS_RENDERTARGET, TEXTUREFLAGS_SINGLECOPY, TEXTUREFLAGS_SRGB, TEXTUREFLAGS_SSBUMP, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_UNUSED_01000000, TEXTUREFLAGS_UNUSED_40000000, TEXTUREFLAGS_UNUSED_80000000, TEXTUREFLAGS_VERTEXTEXTURE, TEXTURE_FORMAT_COMPRESSED_BPTC, TEXTURE_FORMAT_COMPRESSED_RGBA_BC4, TEXTURE_FORMAT_COMPRESSED_RGBA_BC5, TEXTURE_FORMAT_COMPRESSED_RGBA_BC7, TEXTURE_FORMAT_COMPRESSED_RGBA_DXT1, TEXTURE_FORMAT_COMPRESSED_RGBA_DXT3, TEXTURE_FORMAT_COMPRESSED_RGBA_DXT5, TEXTURE_FORMAT_COMPRESSED_RGB_DXT1, TEXTURE_FORMAT_COMPRESSED_RGTC, TEXTURE_FORMAT_COMPRESSED_S3TC, TEXTURE_FORMAT_UNCOMPRESSED, TEXTURE_FORMAT_UNCOMPRESSED_BGRA8888, TEXTURE_FORMAT_UNCOMPRESSED_R8, TEXTURE_FORMAT_UNCOMPRESSED_RGB, TEXTURE_FORMAT_UNCOMPRESSED_RGBA, TEXTURE_FORMAT_UNKNOWN, TRIANGLE, TWO_PI, Target, Text2D, Text3D, Texture, TextureFactoryEventTarget, TextureFormat, TextureLookup, TextureManager, TextureMapping, TextureScroll, TextureTarget, TextureTransform, TextureType, Timeline, TimelineChannel, TimelineClip, TimelineElement, TimelineElementType, TimelineGroup, ToneMapping, TrailLengthRandom, TranslationControl, Triangles, TwistAroundAxis$1 as TwistAroundAxis, Uint16BufferAttribute, Uint32BufferAttribute, Uint8BufferAttribute, UniformNoiseProxy, UnlitGenericMaterial, UnlitTwoTextureMaterial, VTEX_TO_INTERNAL_IMAGE_FORMAT, VcdParser, Vec3Middle, VectorNoise, VelocityNoise, VelocityRandom$1 as VelocityRandom, VertexLitGenericMaterial, Viewport, VpkRepository, WaterLod, WaterMaterial, WeaponDecalMaterial, WeaponInvis, WeaponLabelText, WeaponSkin, WebGLRenderingState, WebGLShaderSource, WebGLStats, WebGPUInternal, WebRepository, Wireframe, World, WorldVertexTransitionMaterial, YellowLevel, ZipRepository, Zstd, addIncludeSource, addWgslInclude, ceilPowerOfTwo, checkRepositoryName, clamp$1 as clamp, cleanupFilename, createPassParameterUi, createTexture, customFetch, decodeLz4, degToRad, deleteTexture, exportToBinaryFBX, fillCheckerTexture, fillFlatTexture, fillFlatTextureWebGL, fillNoiseTexture, fillTextureWithImage, flipPixelArray, generateRandomUUID, getCurrentTexture, getHelper, getIncludeList, getIncludeSource, getLoader, getRandomInt, getSceneExplorer, getTextureData, getWebGPUBytesPerRow, getWebGPUData, getWebGPUFormat, imageDataToImage, initRandomFloats, initWebGPUConst, isNumeric, lerp, loadAnimGroup, logGPUBuffers, ortho, pcfToSTring, polygonise, pow2, quatFromEulerRad, quatToEuler, quatToEulerDeg, radToDeg, registerLoader, renderParticles, sanitizeRepositoryName, setClipSpaceWebGPU, setCustomIncludeSource, setFetchFunction, setRenderParticles, setTextureFactoryContext, smartRound, stringToQuat, stringToVec3, trackGPUBuffers, trackWebGLTextures, vec3ClampScalar, vec3RandomBox };

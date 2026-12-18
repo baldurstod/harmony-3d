@@ -1,7 +1,7 @@
 import { ConcreteMaterial } from '../materials/material';
 import { Entity } from './entity';
 
-const entities = new Map<string, typeof Entity | ConcreteMaterial>();
+const entities = new Map<string, typeof Entity | ConcreteMaterial/*TODO: create an interface for that*/>();
 
 export function registerEntity(ent: typeof Entity | ConcreteMaterial) {
 	if (entities.has(ent.getEntityName().toLowerCase())) {
