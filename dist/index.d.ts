@@ -15,11 +15,13 @@ import { mat3 } from 'gl-matrix';
 import { mat4 } from 'gl-matrix';
 import { Millisecond } from 'harmony-types';
 import { MyEventTarget } from 'harmony-utils';
+import { PartialBy } from 'harmony-types';
 import { quat } from 'gl-matrix';
 import { Radian } from 'harmony-types';
 import { ReadonlyQuat } from 'gl-matrix';
 import { ReadonlyVec3 } from 'gl-matrix';
 import { ReadonlyVec4 } from 'gl-matrix';
+import { RequiredBy } from 'harmony-types';
 import { StaticEventTarget } from 'harmony-utils';
 import { TypedArrayNumber } from 'harmony-types';
 import { uint } from 'harmony-types';
@@ -5235,8 +5237,6 @@ declare class Channel {
                           newParent: Entity | null;
                       }
 
-                      export declare type PartialBy<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
-
                       declare class ParticleColor {
                           r: number;
                           g: number;
@@ -6313,8 +6313,6 @@ declare class Channel {
                           text?: string | null;
                           error?: RepositoryError;
                       }
-
-                      export declare type RequiredBy<T, K extends keyof T> = Omit<T, K> & Required<Pick<T, K>>;
 
                       export declare class Retarget {
                           #private;

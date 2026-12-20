@@ -1,6 +1,6 @@
 import { vec3 } from 'gl-matrix';
+import { RequiredBy } from 'harmony-types';
 import { Color } from '../core/color';
-import { RequiredBy } from '../graphics/graphics';
 import { Graphics } from '../graphics/graphics2';
 import { WebGPUInternal } from '../graphics/webgpuinternal';
 import { WebGLAnyRenderingContext } from '../types';
