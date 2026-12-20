@@ -59,29 +59,29 @@ export async function entityToFBXScene(fbxManager: FBXManager, entity: Entity): 
 
 async function createFBXSceneEntity(fbxScene: FBXScene, entity: Entity, context: FbxContext = {
 	exportedBones: new Map(), animStackPerEntity: new Map(), animLayerPerEntity: new Map(),
-}) {
+}): Promise<void> {
 
 	switch (true) {
 		case (entity as Source1ModelInstance).isSource1ModelInstance:
-			await createSource1ModelInstance(fbxScene, entity, context);
+			createSource1ModelInstance(fbxScene, entity, context);
 			break;
 		case entity.is('Mesh'):
 			await createFBXMesh(fbxScene, entity as Mesh, context);
 			break;
 		case entity.is('Camera'):
-			await createFBXCamera(fbxScene, entity as Camera);
+			createFBXCamera(fbxScene, entity as Camera);
 			break;
 	}
 	await createChildEntities(fbxScene, entity, context);
 }
 
-async function createChildEntities(fbxScene: FBXScene, entity: Entity, context: FbxContext) {
+async function createChildEntities(fbxScene: FBXScene, entity: Entity, context: FbxContext): Promise<void> {
 	for (const childEntity of entity.children) {
 		await createFBXSceneEntity(fbxScene, childEntity, context);
 	}
 }
 
-async function createSource1ModelInstance(fbxScene: FBXScene, entity: Entity, context: FbxContext) {
+function createSource1ModelInstance(fbxScene: FBXScene, entity: Entity, context: FbxContext): void {
 	const fbxManager = fbxScene.manager;
 	let animStack: FBXAnimStack;
 	let animLayer: FBXAnimLayer;
@@ -113,7 +113,7 @@ async function createSource1ModelInstance(fbxScene: FBXScene, entity: Entity, co
 	}
 }
 
-function createAnimCurveNode(fbxAnimLayer: FBXAnimLayer, limbNode: FBXNode) {
+function createAnimCurveNode(fbxAnimLayer: FBXAnimLayer, limbNode: FBXNode): FBXAnimCurveNode {
 	const fbxManager = fbxAnimLayer.manager;
 	const animCurveNode = fbxManager.createObject('FBXAnimCurveNode', 'T') as FBXAnimCurveNode;
 	fbxAnimLayer.add(animCurveNode);
@@ -144,7 +144,7 @@ function createAnimCurveNode(fbxAnimLayer: FBXAnimLayer, limbNode: FBXNode) {
 	if (localTranslation) {
 		localTranslation.connectSrcObject(animCurveNode);
 	} else {
-		throw 'Lcl Translation property is missing';
+		throw new Error('Lcl Translation property is missing');
 	}
 
 	//animCurveNode.createProperty(FBX_PROPERTY_TYPE_DOUBLE, 0);
@@ -162,9 +162,9 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 	const fbxMeshNode = fbxManager.createObject('FBXNode', mesh.name) as FBXNode;
 	if ((mesh as (SkeletalMesh)).skeleton?.bones.length === 0) {
 		// If the mesh doesn't have any bone, apply the skeleton rotation
-		fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_SKELETON, mesh.getWorldQuaternion()));
+		fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_SKELETON, mesh.getWorldOrientation()));
 	} else {
-		fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_MESH, mesh.getWorldQuaternion()));
+		fbxMeshNode.localRotation.value = quatToEulerDeg([0, 0, 0], quat.mul(quat.create(), ROTATE_MESH, mesh.getWorldOrientation()));
 	}
 	fbxMeshNode.localTranslation.value = vec3.transformQuat(vec3.create(), mesh.getWorldPosition(), ROTATE_MESH);
 	fbxMeshNode.localScaling.value = mesh.getWorldScale();
@@ -176,7 +176,7 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 	fbxMeshNode.addMaterial(fbxMaterial);
 	fbxScene.rootNode.addChild(fbxMeshNode);
 
-	const meshMaterial = mesh.material;
+	const meshMaterial = mesh.getMaterial();
 	//console.log(meshMaterial);
 	if (meshMaterial) {
 		await configureMaterial(meshMaterial, fbxMaterial, mesh.materialsParams);
@@ -184,8 +184,8 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 
 	let meshDatas = mesh.exportObj() as { f?: Uint8Array | Uint32Array, v?: Float32Array, vn?: Float32Array, vt?: Float32Array, bi: Float32Array, bw: Float32Array };
 
-	let meshDatasBi;
-	let meshDatasBw;
+	//let meshDatasBi;
+	//let meshDatasBw;
 	const meshGeometry = mesh.getGeometry();
 	if (EXPORT_SKELETON && (mesh as any/*TODO: create a skeleton entity interface*/).skeleton) {
 		meshDatas = {
@@ -197,8 +197,8 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 			bw: meshGeometry.getAttribute('aBoneWeight')?._array as Float32Array,
 		};
 
-		meshDatasBi = meshDatas.bi;
-		meshDatasBw = meshDatas.bw;
+		//meshDatasBi = meshDatas.bi;
+		//meshDatasBw = meshDatas.bw;
 	}
 
 	const boneIndexes = new Map<number, number[]>();
@@ -207,7 +207,7 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 	const polygons: number[] = [];
 	const edges: number[] = [];
 	const uvIndex: number[] = [];
-	const uv = [];
+	//const uv = [];
 
 	const vertexIndices = meshDatas.f;
 	if (!vertexIndices) {
@@ -225,7 +225,7 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 	const remappedBoneWeight: number[] = [];
 	const bonesPerVertex = (mesh as SkeletalMesh).bonesPerVertex;
 
-	function remapIndex(index: number) {
+	function remapIndex(index: number): number | undefined {
 		if (remappedIndex.has(index)) {
 			return remappedIndex.get(index);
 		}
@@ -309,7 +309,7 @@ async function createFBXMesh(fbxScene: FBXScene, mesh: Mesh, context: FbxContext
 	}
 }
 
-async function createFBXCamera(fbxScene: FBXScene, camera: Camera) {
+function createFBXCamera(fbxScene: FBXScene, camera: Camera): void {
 	const fbxManager = fbxScene.manager;
 	console.log(camera);
 	const fbxCameraNode = fbxManager.createObject('FBXNode', camera.name) as FBXNode;
@@ -317,8 +317,8 @@ async function createFBXCamera(fbxScene: FBXScene, camera: Camera) {
 	fbxCameraNode.nodeAttribute = fbxCamera;
 
 	//fbxCamera.position.value = camera.position;
-	fbxCameraNode.localTranslation.value = camera.position;
-	const angles = quatToEulerDeg([0, 0, 0], camera.quaternion);
+	fbxCameraNode.localTranslation.value = camera.getPosition();
+	//const angles = quatToEulerDeg([0, 0, 0], camera.quaternion);
 	//fbxCameraNode.localRotation.value = angles;
 
 	fbxCameraNode.parent = fbxScene.rootNode;//TODO: set the actual parent
@@ -327,7 +327,7 @@ async function createFBXCamera(fbxScene: FBXScene, camera: Camera) {
 //NodeAttribute -> Model -> cluster (subdeformer) -> skin(deformer) -> geometry
 //38772576 -> 39350848 -> 49570336 -> 49569504 -> 39673840 samba dancing
 
-function exportSkeleton(fbxScene: FBXScene, skeleton: Skeleton, context: FbxContext, fbxMesh: FBXMesh, boneDatas: FbxBoneData, meshPose: FBXPose) {
+function exportSkeleton(fbxScene: FBXScene, skeleton: Skeleton, context: FbxContext, fbxMesh: FBXMesh, boneDatas: FbxBoneData, meshPose: FBXPose): void {
 	const fbxManager = fbxScene.manager;
 	const fbxSkin = fbxManager.createObject('FBXSkin', skeleton.name) as FBXSkin;
 	const exportedClusters = new WeakMap();
@@ -337,7 +337,7 @@ function exportSkeleton(fbxScene: FBXScene, skeleton: Skeleton, context: FbxCont
 	}
 }
 
-function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exportedClusters: WeakMap<Bone, FBXCluster>, fbxSkin: FBXSkin, boneDatas: FbxBoneData, meshPose: FBXPose) {
+function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exportedClusters: WeakMap<Bone, FBXCluster>, fbxSkin: FBXSkin, boneDatas: FbxBoneData, meshPose: FBXPose): void {
 	const fbxManager = fbxScene.manager;
 	const boneParent = (bone.parent as Bone | undefined) ?? bone.getSkeleton();
 	const boneParentSkeletonBone = bone.parentSkeletonBone;
@@ -392,8 +392,8 @@ function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exporte
 						*/
 					} else {
 						// Regular case: position / orientation of the merged bone relative to its parent
-						fbxBone.localTranslation.value = boneParentSkeletonBone.position;
-						quatToEulerDeg(angles, boneParentSkeletonBone.quaternion);
+						fbxBone.localTranslation.value = boneParentSkeletonBone.getPosition();
+						quatToEulerDeg(angles, boneParentSkeletonBone.getOrientation());
 					}
 				}
 			}
@@ -403,8 +403,8 @@ function exportBone(fbxScene: FBXScene, bone: Bone, context: FbxContext, exporte
 				quat.mul(transformedQuat, ROTATE_SKELETON, bone.worldQuat);
 				quatToEulerDeg(angles, transformedQuat);
 			} else {
-				fbxBone.localTranslation.value = bone.position;
-				quatToEulerDeg(angles, bone.quaternion);
+				fbxBone.localTranslation.value = bone.getPosition();
+				quatToEulerDeg(angles, bone.getOrientation());
 			}
 		}
 
@@ -530,7 +530,7 @@ export async function entitytoFBXFile(entity) {
 }
 */
 
-async function configureMaterial(material: Material, fbxMaterial: FBXSurfacePhong, materialsParams: DynamicParams) {
+async function configureMaterial(material: Material, fbxMaterial: FBXSurfacePhong, materialsParams: DynamicParams): Promise<void> {
 	const fbxManager = fbxMaterial.manager;
 
 
@@ -604,7 +604,7 @@ async function renderMaterial(material: Material, materialsParams: DynamicParams
 	}
 
 
-	fullScreenQuadMesh.material = material;
+	fullScreenQuadMesh.setMaterial(material);
 	fullScreenQuadMesh.materialsParams = materialsParams;
 	Graphics.render(scene, camera, 0, { DisableToolRendering: true });
 
