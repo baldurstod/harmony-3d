@@ -1,27 +1,19 @@
 export default `
 #ifdef RENDER_MODE
 	#if RENDER_MODE == 1
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexNormalModelSpace.xyz), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexNormalModelSpace.xyz), 1.0);
 	#elif RENDER_MODE == 2
 		gl_FragColor = vec4(abs(vVertexNormalWorldSpace), 1.0);
 	#elif RENDER_MODE == 3
 		gl_FragColor = vec4(abs(vVertexNormalCameraSpace), 1.0);
 	#elif RENDER_MODE == 4
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexTangentModelSpace.xyz), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexTangentModelSpace.xyz), 1.0);
 	#elif RENDER_MODE == 5
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexTangentWorldSpace), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexTangentWorldSpace), 1.0);
 	#elif RENDER_MODE == 6
 		gl_FragColor = vec4(abs(vVertexTangentCameraSpace), 1.0);
 	#elif RENDER_MODE == 7
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexBitangentWorldSpace), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexBitangentWorldSpace), 1.0);
 	#elif RENDER_MODE == 8
 		gl_FragColor = vec4(abs(vVertexBitangentCameraSpace), 1.0);
 	#elif RENDER_MODE == 10
