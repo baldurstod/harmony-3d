@@ -10685,15 +10685,15 @@ class Bone extends Entity {
      * @deprecated Please use `setPosition` instead.
      */
     set position(position) {
+        super.position = position;
+        this.dirty = true;
+    }
+    setPosition(position) {
         super.setPosition(position);
         this.dirty = true;
     }
     get position() {
         return vec3.clone(this._position);
-    }
-    setPosition(position) {
-        super.setPosition(position);
-        this.dirty = true;
     }
     setWorldPosition(position) {
         super.setWorldPosition(position);
@@ -10737,11 +10737,8 @@ class Bone extends Entity {
      * @deprecated Please use `setOrientation` instead.
      */
     set quaternion(quaternion) {
-        super.setOrientation(quaternion);
+        super.quaternion = quaternion;
         this.dirty = true;
-    }
-    get quaternion() {
-        return quat.clone(this._quaternion);
     }
     /**
      * @deprecated Please use `setOrientation` instead.
@@ -10753,6 +10750,9 @@ class Bone extends Entity {
     setOrientation(quaternion) {
         super.setOrientation(quaternion);
         this.dirty = true;
+    }
+    get quaternion() {
+        return quat.clone(this._quaternion);
     }
     set refQuaternion(refQuaternion) {
         quat.copy(this.#refQuaternion, refQuaternion);
@@ -10856,10 +10856,10 @@ class Bone extends Entity {
     }
     #compute() {
         const parent = this._parent;
-        //const _parentSkeletonBone = this.#parentSkeletonBone;
+        this.#parentSkeletonBone;
         if (!this.#parentSkeletonBone) {
             if (parent) {
-                const parentWorldQuaternion = parent.getWorldOrientation(tempWorldQuat);
+                const parentWorldQuaternion = parent.getWorldQuaternion(tempWorldQuat);
                 vec3.mul(this.#worldScale, parent.getWorldScale(tempWorldScale), this._scale);
                 vec3.mul(tempPosition, this._position, tempWorldScale);
                 vec3.transformQuat(this.#worldPos, tempPosition, parentWorldQuaternion);
@@ -10869,7 +10869,7 @@ class Bone extends Entity {
             else {
                 if (this.#skeleton) {
                     this.#skeleton.getWorldPosition(tempWorldVec3);
-                    this.#skeleton.getWorldOrientation(tempWorldQuat);
+                    this.#skeleton.getWorldQuaternion(tempWorldQuat);
                     vec3.transformQuat(this.#worldPos, this._position, tempWorldQuat);
                     vec3.add(this.#worldPos, this.#worldPos, tempWorldVec3);
                     quat.multiply(this.#worldQuat, tempWorldQuat, this._quaternion);
@@ -10950,7 +10950,6 @@ class Bone extends Entity {
         json.boneid = this.boneId;
         return json;
     }
-    // eslint-disable-next-line @typescript-eslint/require-await
     static async constructFromJSON(json) {
         return new Bone({ name: json.name });
     }
@@ -72254,14 +72253,14 @@ class NodeGui {
     #increasePreviewSize() {
         if (this.#node) {
             this.#node.previewSize *= 2;
-            this.#node.updatePreview();
+            this.#node.updatePreview({ updatePreview: true, });
             this.#nodeImageEditorGui.refresh();
         }
     }
     #decreasePreviewSize() {
         if (this.#node) {
             this.#node.previewSize /= 2;
-            this.#node.updatePreview();
+            this.#node.updatePreview({ updatePreview: true, });
             this.#nodeImageEditorGui.refresh();
         }
     }
@@ -78513,27 +78512,19 @@ mat3 TBNMatrixCameraSpace = mat3(fragmentTangentCameraSpace, fragmentBitangentCa
 var compute_fragment_render_mode = `
 #ifdef RENDER_MODE
 	#if RENDER_MODE == 1
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexNormalModelSpace.xyz), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexNormalModelSpace.xyz), 1.0);
 	#elif RENDER_MODE == 2
 		gl_FragColor = vec4(abs(vVertexNormalWorldSpace), 1.0);
 	#elif RENDER_MODE == 3
 		gl_FragColor = vec4(abs(vVertexNormalCameraSpace), 1.0);
 	#elif RENDER_MODE == 4
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexTangentModelSpace.xyz), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexTangentModelSpace.xyz), 1.0);
 	#elif RENDER_MODE == 5
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexTangentWorldSpace), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexTangentWorldSpace), 1.0);
 	#elif RENDER_MODE == 6
 		gl_FragColor = vec4(abs(vVertexTangentCameraSpace), 1.0);
 	#elif RENDER_MODE == 7
-		#ifdef TESTING
-			gl_FragColor = vec4(abs(vVertexBitangentWorldSpace), 1.0);
-		#endif
+		gl_FragColor = vec4(abs(vVertexBitangentWorldSpace), 1.0);
 	#elif RENDER_MODE == 8
 		gl_FragColor = vec4(abs(vVertexBitangentCameraSpace), 1.0);
 	#elif RENDER_MODE == 10

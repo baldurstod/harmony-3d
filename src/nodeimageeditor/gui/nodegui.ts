@@ -176,7 +176,7 @@ export class NodeGui {
 	#increasePreviewSize(): void {
 		if (this.#node) {
 			this.#node.previewSize *= 2;
-			this.#node.updatePreview();
+			this.#node.updatePreview({ updatePreview: true, });
 			this.#nodeImageEditorGui.refresh();
 		}
 	}
@@ -184,7 +184,7 @@ export class NodeGui {
 	#decreasePreviewSize(): void {
 		if (this.#node) {
 			this.#node.previewSize /= 2;
-			this.#node.updatePreview();
+			this.#node.updatePreview({ updatePreview: true, });
 			this.#nodeImageEditorGui.refresh();
 		}
 	}
