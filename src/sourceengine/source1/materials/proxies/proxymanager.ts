@@ -5,25 +5,30 @@ import { Proxy } from './proxy';
  * Proxy manager
  */
 export class ProxyManager {
-	static #proxyList: Record<string, typeof Proxy> = {};//TODO: turn into map
+	static #proxyList = new Map<string, typeof Proxy | null>();
+	//: Record<string, typeof Proxy | null> = {};//TODO: turn into map
 
 	static getProxy(proxyName: string): Proxy | null {
 		if (!proxyName) {
 			return null;
 		}
 		proxyName = proxyName.toLowerCase();
-		const proxy = this.#proxyList[proxyName];
+		const proxy = this.#proxyList.get(proxyName);
 		if (!proxy) {
-			errorOnce('Proxy no found: ' + proxyName);
+			if (proxy === undefined) {
+				errorOnce('Proxy no found: ' + proxyName);
+			}
 			return null;
 		}
 		return new proxy();
 	}
 
-	static registerProxy(proxyName: string, proxyClass: typeof Proxy): void {
-		if (!proxyClass) { return; }
+	static registerProxy(proxyName: string, proxyClass: typeof Proxy | null): void {
 		const name = proxyName.toLowerCase();
 
-		this.#proxyList[name] = proxyClass;
+		this.#proxyList.set(name, proxyClass);
 	}
 }
+
+// This proxy seems to do nothing unless dev convars are enabled
+ProxyManager.registerProxy('StatTrakIcon', null);
