@@ -5594,7 +5594,7 @@ declare class Channel {
                       export declare class ProxyManager {
                           #private;
                           static getProxy(proxyName: string): Proxy_2 | null;
-                          static registerProxy(proxyName: string, proxyClass: typeof Proxy_2): void;
+                          static registerProxy(proxyName: string, proxyClass: typeof Proxy_2 | null): void;
                       }
 
                       export declare class PullTowardsControlPoint extends Source1ParticleOperator {

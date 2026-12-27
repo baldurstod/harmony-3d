@@ -39652,27 +39652,29 @@ function vtfToTexture(vtf, animatedTexture, srgb) {
  * Proxy manager
  */
 class ProxyManager {
-    static #proxyList = {}; //TODO: turn into map
+    static #proxyList = new Map();
+    //: Record<string, typeof Proxy | null> = {};//TODO: turn into map
     static getProxy(proxyName) {
         if (!proxyName) {
             return null;
         }
         proxyName = proxyName.toLowerCase();
-        const proxy = this.#proxyList[proxyName];
+        const proxy = this.#proxyList.get(proxyName);
         if (!proxy) {
-            errorOnce('Proxy no found: ' + proxyName);
+            if (proxy === undefined) {
+                errorOnce('Proxy no found: ' + proxyName);
+            }
             return null;
         }
         return new proxy();
     }
     static registerProxy(proxyName, proxyClass) {
-        if (!proxyClass) {
-            return;
-        }
         const name = proxyName.toLowerCase();
-        this.#proxyList[name] = proxyClass;
+        this.#proxyList.set(name, proxyClass);
     }
 }
+// This proxy seems to do nothing unless dev convars are enabled
+ProxyManager.registerProxy('StatTrakIcon', null);
 
 /*export setResult(variables, value) {
     let resultVarName = this.getData('resultvar');
