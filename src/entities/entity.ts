@@ -126,9 +126,9 @@ export class Entity {
 		}
 		if (parameters.scale) {
 			if (typeof parameters.scale === 'number') {
-				this.scale = vec3.fromValues(parameters.scale, parameters.scale, parameters.scale);
+				this.setScale(vec3.fromValues(parameters.scale, parameters.scale, parameters.scale));
 			} else {
-				this.scale = parameters.scale;
+				this.setScale(parameters.scale);
 			}
 		}
 		if (parameters.hideInExplorer) {
@@ -194,7 +194,7 @@ export class Entity {
 	getWorldPosition(vec = vec3.create()): vec3 {
 		if (this._parent) {
 			this._parent.getWorldPosition(vec);
-			this._parent.getWorldQuaternion(tempQuat);
+			this._parent.getWorldOrientation(tempQuat);
 			vec3.mul(tempVec3_3, this._position, this._parent.getWorldScale(tempVec3_3));
 			vec3.transformQuat(tempVec3_3, tempVec3_3, tempQuat);
 			vec3.add(vec, vec, tempVec3_3);
@@ -214,7 +214,7 @@ export class Entity {
 	setWorldPosition(position: ReadonlyVec3): void {
 		if (this._parent) {
 			this._parent.getWorldPosition(tempVec3_1);
-			this._parent.getWorldQuaternion(tempQuat);
+			this._parent.getWorldOrientation(tempQuat);
 			vec3.sub(tempVec3_1, position, tempVec3_1);
 			quat.invert(tempQuat, tempQuat);
 			vec3.transformQuat(tempVec3_1, tempVec3_1, tempQuat);
@@ -233,7 +233,7 @@ export class Entity {
 
 	getWorldOrientation(q = quat.create()): quat {
 		if (this._parent) {
-			this._parent.getWorldQuaternion(q);
+			this._parent.getWorldOrientation(q);
 			quat.mul(q, q, this._quaternion);
 		} else {
 			quat.copy(q, this._quaternion);
@@ -303,17 +303,17 @@ export class Entity {
 	}
 
 	/**
-	 * @deprecated Please use `setQuaternion` instead.
+	 * @deprecated Please use `setOrientation` instead.
 	 */
 	set quaternion(quaternion: ReadonlyQuat) {
-		this.setQuaternion(quaternion);
+		this.setOrientation(quaternion);
 	}
 
 	/**
-	 * @deprecated Please use `getQuaternion` instead.
+	 * @deprecated Please use `getOrientation` instead.
 	 */
 	get quaternion(): quat {
-		return this.getQuaternion();
+		return this.getOrientation();
 	}
 
 	get quaternionAsString(): string {
@@ -325,6 +325,13 @@ export class Entity {
 	 */
 	set scale(scale: vec3 | number) {
 		this.setScale(scale);
+	}
+
+	/**
+	 * @deprecated Please use `getScale` instead.
+	 */
+	get scale(): vec3 {
+		return this.getScale();
 	}
 
 	setScale(scale: vec3 | number): void {
@@ -339,13 +346,6 @@ export class Entity {
 		}
 	}
 
-	/**
-	 * @deprecated Please use `getScale` instead.
-	 */
-	get scale(): vec3 {
-		return this.getScale();
-	}
-
 	getScale(out: vec3 = vec3.create()): vec3 {
 		return vec3.copy(out, this._scale);
 	}
@@ -353,7 +353,7 @@ export class Entity {
 	get worldMatrix(): mat4 {//TODO: remove ?
 		//TODO: optimize
 		this.getWorldPosition(tempVec3_1);
-		this.getWorldQuaternion(tempQuat);
+		this.getWorldOrientation(tempQuat);
 		//console.error(...tempVec3_1);
 
 
@@ -468,6 +468,7 @@ export class Entity {
 		this.parentChanged(parent);
 	}
 
+	// eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-unused-vars
 	parentChanged(parent: Entity | null): void {
 	}
 
@@ -550,6 +551,7 @@ export class Entity {
 	}
 
 	get root(): Entity {
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		let currentEntity: Entity = this;
 		let parent: Entity | null;
 		while (currentEntity) {
@@ -656,7 +658,7 @@ export class Entity {
 		return this.translateOnAxis(Z_VECTOR, distance);
 	}
 
-	resetRotation() {
+	resetRotation(): void {
 		quat.identity(this._quaternion);
 	}
 
@@ -710,13 +712,14 @@ export class Entity {
 			quat.conjugate(tempQuat2, parent._quaternion);
 			quat.mul(tempQuat, tempQuat2, tempQuat);
 		}
-		this.setQuaternion(tempQuat);
+		this.setOrientation(tempQuat);
 	}
 
 	getRenderableList(): Set<Entity> {
 		const meshList = new Set<Entity>();
 		const treated = new WeakSet<Entity>();
 
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		let currentEntity: Entity | undefined = this;
 		const objectStack: Entity[] = [];
 
@@ -753,6 +756,7 @@ export class Entity {
 		const childs = new Set<Entity>();
 		const objectStack: Entity[] = [];
 
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		let currentEntity: Entity | undefined = this;
 		if (includeSelf) {
 			childs.add(this);
@@ -815,6 +819,7 @@ export class Entity {
 		const childs = new Set<Entity>();
 		const objectStack: Entity[] = [];
 
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		let currentEntity: Entity | undefined = this;
 		while (currentEntity) {
 			for (const child of currentEntity.#children) {
@@ -865,7 +870,8 @@ export class Entity {
 		return this.#pickingColor ?? this._parent?.pickingColor ?? null;
 	}
 
-	update(scene: Scene, camera: Camera, delta: number): void {
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	update(scene: Scene, camera: Camera, delta: number): void {//TODO: set abstract
 	}
 
 	set castShadow(castShadow: boolean | undefined) {
@@ -960,7 +966,8 @@ export class Entity {
 		return buildContextMenu(entities);
 	}
 
-	raycast(raycaster: Raycaster, intersections: Intersection[]): void {
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	raycast(raycaster: Raycaster, intersections: Intersection[]): void {//TODO: set abstract
 		//throw new Error('override me');
 	}
 
@@ -1066,7 +1073,7 @@ export class Entity {
 		}
 	}
 
-	propagate(): void {
+	propagate(): void {//TODO: set abstract
 	}
 
 	copy(source: Entity): void {
@@ -1128,10 +1135,10 @@ export class Entity {
 			json.position = this.getPosition();
 		}
 		if (!quat.exactEquals(this._quaternion, IDENTITY_QUAT)) {
-			json.quaternion = this.getQuaternion();
+			json.quaternion = this.getOrientation();
 		}
 		if (!vec3.exactEquals(this._scale, UNITY_VEC3)) {
-			json.scale = this.scale;
+			json.scale = this.getScale();
 		}
 		if (this.#castShadow !== undefined) {
 			json.castshadow = this.#castShadow ? true : false;
@@ -1157,6 +1164,7 @@ export class Entity {
 		return json;
 	}
 
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/require-await
 	static async constructFromJSON(json: JSONObject, entities: Map<string, Entity | Material>, loadedPromise: Promise<void>): Promise<Entity | null> {
 		const entity = new Entity({ name: json.name as string });
 		entity.fromJSON(json);
@@ -1184,10 +1192,10 @@ export class Entity {
 			this.setPosition(json.position as vec3);
 		}
 		if (json.quaternion) {
-			this.setQuaternion(json.quaternion as quat);
+			this.setOrientation(json.quaternion as quat);
 		}
 		if (json.scale) {
-			this.scale = json.scale as vec3;
+			this.setScale(json.scale as vec3);
 		}
 		this.castShadow = json.castshadow as boolean;
 		this.receiveShadow = json.receiveshadow as boolean;

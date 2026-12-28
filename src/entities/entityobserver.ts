@@ -69,27 +69,27 @@ type EntityAttributeValue = any;
 
 class EntityObserverClass extends MyEventTarget<EntityObserverEventType, CustomEvent<EntityObserverEvent>> {
 
-	parentChanged(child: Entity, oldParent: Entity | null, newParent: Entity | null) {
+	parentChanged(child: Entity, oldParent: Entity | null, newParent: Entity | null): void {
 		this.dispatchEvent(new CustomEvent<EntityObserverParentChangedEvent>(EntityObserverEventType.ParentChanged, { detail: { child: child, oldParent: oldParent, newParent: newParent } }));
 	}
 
-	childAdded(parent: Entity, child: Entity) {
+	childAdded(parent: Entity, child: Entity): void {
 		this.dispatchEvent(new CustomEvent<EntityObserverChildAddedEvent>(EntityObserverEventType.ChildAdded, { detail: { child: child, parent: parent } }));
 	}
 
-	childRemoved(parent: Entity, child: Entity) {
+	childRemoved(parent: Entity, child: Entity): void {
 		this.dispatchEvent(new CustomEvent<EntityObserverChildRemovedEvent>(EntityObserverEventType.ChildRemoved, { detail: { child: child, parent: parent } }));
 	}
 
-	entityDeleted(entity: Entity) {
+	entityDeleted(entity: Entity): void {
 		this.dispatchEvent(new CustomEvent<EntityObserverEntityDeletedEvent>(EntityObserverEventType.EntityDeleted, { detail: { entity: entity } }));
 	}
 
-	propertyChanged(entity: Entity, propertyName: string, oldValue: any, newValue: any) {
+	propertyChanged(entity: Entity, propertyName: string, oldValue: any, newValue: any): void {
 		this.dispatchEvent(new CustomEvent<EntityObserverPropertyChangedEvent>(EntityObserverEventType.PropertyChanged, { detail: { entity: entity, propertyName: propertyName, newPropertyValue: newValue, oldPropertyValue: oldValue } }));
 	}
 
-	attributeChanged(entity: Entity, attributeName: string, oldValue: any, newValue: any) {
+	attributeChanged(entity: Entity, attributeName: string, oldValue: any, newValue: any): void {
 		this.dispatchEvent(new CustomEvent<EntityObserverAttributeChangedEvent>(EntityObserverEventType.AttributeChanged, { detail: { entity: entity, attributeName: attributeName, newAttributeValue: newValue, oldAttributeValue: oldValue } }));
 	}
 }

@@ -4,11 +4,11 @@ import { Manipulator } from '../objects/helpers/manipulator';
 import { registerEntity } from './entities';
 
 export class KeepOnlyLastChild extends Entity {
-	addChild(child: Entity) {
+	addChild(child: Entity): Entity {
 		if (!(child instanceof Manipulator) && !(child instanceof SkeletonHelper)) {
 			this.removeChildren();
 		}
-		return super.addChild(child);
+		return super.addChild(child) as Entity;
 	}
 
 	static override getEntityName(): string {

@@ -7,7 +7,7 @@ export type SceneNodeParameters = EntityParameters & {
 
 export class SceneNode extends Entity {
 	entity: Entity | null;
-	isSceneNode: true = true;
+	isSceneNode = true as const;
 
 	constructor(params?: SceneNodeParameters) {
 		super(params);
